@@ -15,8 +15,9 @@ déterministe** (l'app fonctionne sans clé API).
   à un rôle fourni par le client ; secrets uniquement via variables d'environnement.
 - **Tests** : `pytest` pour chaque module métier ; **lancer les tests et montrer la
   sortie réelle** avant de déclarer « fait ».
-- **Git** : commits atomiques, messages clairs. À partir de la Phase 1, une branche par
-  fonctionnalité.
+- **Git** : deux branches — `main` (stable, toujours saine) et `dev` (intégration, là où
+  on développe). Commits atomiques et messages clairs ; on merge `dev` → `main` quand une
+  étape est stable.
 - **Docs** : `README`, `Dockerfile` et `.env.example` tenus à jour.
 
 ## Priorités qualité (dans l'ordre)
