@@ -1,7 +1,15 @@
-# Phase 0 — socle API + tests. (ML, LangGraph, auth : ajoutés aux phases suivantes)
+# Phase 0 — socle API + tests.
 fastapi
 uvicorn[standard]
 pydantic
 pydantic-settings
 httpx
 pytest
+
+# Phase 2 — ML (risque de défaut)
+numpy
+scikit-learn
+joblib
+# shap : explicabilité SHAP. Nécessite OPENBLAS_NUM_THREADS=1 (fixé au démarrage,
+# cf. app/__init__.py et conftest.py). Sinon l'explicabilité bascule sur les importances.
+shap

@@ -7,6 +7,8 @@ venv/
 .env.local
 data/*.db
 data/models/*.joblib
+data/*.csv
+data/raw/
 
 # Node / Next
 node_modules/
