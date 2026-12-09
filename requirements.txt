@@ -1,0 +1,7 @@
+# Phase 0 — socle API + tests. (ML, LangGraph, auth : ajoutés aux phases suivantes)
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+httpx
+pytest
