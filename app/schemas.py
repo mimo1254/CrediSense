@@ -15,6 +15,7 @@ EmploymentStatus = Literal[
 ]
 DecisionType = Literal["approved", "manual_review", "rejected"]
 ModelUsed = Literal["gradient_boosting", "logistic_regression", "ensemble", "none"]
+Severity = Literal["info", "warn", "knockout"]
 
 
 class LoanApplication(BaseModel):
@@ -73,6 +74,7 @@ class RuleHit(BaseModel):
     title: str
     weight: float = Field(ge=0)
     evidence: str
+    severity: Severity = Field(default="warn", description="info | warn | knockout")
 
 
 class CreditDecision(BaseModel):
@@ -88,6 +90,27 @@ class CreditDecision(BaseModel):
     degraded: bool = Field(
         default=False, description="True si repli déterministe utilisé (LLM indisponible)"
     )
+
+
+class RulesResult(BaseModel):
+    """Sortie du moteur de règles de politique de crédit."""
+
+    rule_score: float = Field(ge=0, le=1, description="Score de risque issu des règles (0..1)")
+    rule_hits: list[RuleHit] = Field(default_factory=list)
+    reasons: list[str] = Field(default_factory=list)
+    has_knockout: bool = Field(
+        default=False, description="True si une règle éliminatoire (knockout) est déclenchée"
+    )
+
+
+class FusionResult(BaseModel):
+    """Fusion probabiliste (OR) du score ML et du score de règles."""
+
+    fused_score: float = Field(ge=0, le=1, description="Risque fusionné (0..1)")
+    ml_score: float = Field(ge=0, le=1)
+    rule_score: float = Field(ge=0, le=1)
+    has_knockout: bool = False
+    explanation: str = Field(description="Décomposition lisible de la fusion")
 
 
 class AnalyzeApplicationRequest(BaseModel):
