@@ -1,27 +1,27 @@
 # Phase 0 — socle API + tests.
 fastapi>=0.166  # max_body_size
-uvicorn[standard]
-pydantic
-pydantic-settings
-httpx
-pytest
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+httpx==0.29.0
+pytest==9.2.0
 
 # Phase 2 — ML (risque de défaut)
-numpy
-scikit-learn
-joblib
+numpy==2.5.5
+scikit-learn==1.10.0
+joblib==1.6.0
 # shap : explicabilité SHAP. Nécessite OPENBLAS_NUM_THREADS=1 (fixé au démarrage,
 # cf. app/__init__.py et conftest.py). Sinon l'explicabilité bascule sur les importances.
-shap
+shap==0.54.1
 
 # Phase 4 — pipeline de décision (Ollama est appelé en HTTP via httpx, sans SDK)
-langgraph
+langgraph==1.3.6
 
 # Phase 5 — persistance et authentification
-sqlalchemy
-alembic
-pyjwt[crypto]
+sqlalchemy==2.1.10
+alembic==1.20.1
+pyjwt[crypto]==2.15.1
 
 # Fraude documentaire
-pypdf
-python-multipart
+pypdf==7.4.2
+python-multipart==0.0.37

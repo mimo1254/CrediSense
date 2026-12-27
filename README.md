@@ -4,7 +4,30 @@ Plateforme agentique de décision de crédit : scoring de risque de défaut +
 détection de fraude documentaire, avec décisions explicables (SHAP) et repli
 déterministe (fonctionne sans clé API).
 
-**Stack prévue :** FastAPI · LangGraph · scikit-learn / XGBoost · SHAP · Next.js · Supabase.
+**Stack :** FastAPI · LangGraph · scikit-learn · SHAP · SQLAlchemy / Alembic · Next.js ·
+tokens Supabase.
+
+## Démarrage avec Docker
+
+Créer `.env` à partir de `.env.example`, renseigner `SUPABASE_JWT_SECRET` (32 caractères
+minimum), puis :
+
+```powershell
+docker compose up -d --build
+```
+
+Interface : http://localhost:3000. Si le port 8000 ou 3000 est pris : `API_PORT` / `WEB_PORT`
+dans `.env`. Token de démonstration (sans compte Supabase) :
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.dev_token
+```
+
+`dev_token` refuse de fonctionner si `APP_ENV=production` dans `.env`. Avec `SUPABASE_URL`
+et `SUPABASE_ANON_KEY`, la page de connexion demande e-mail et mot de passe ; le rôle
+`analyst` ou `admin` doit être dans `app_metadata`.
+
+## Sans Docker
 
 ## Pipeline de décision
 
@@ -12,14 +35,20 @@ déterministe (fonctionne sans clé API).
 `report`. La décision est déterministe. Un LLM local (Ollama, optionnel) rédige seulement
 le rapport ; sinon un texte déterministe est renvoyé avec `degraded: true`.
 
-## API
-
-Préparer la base puis démarrer (en local seulement) :
+Préparer la base puis démarrer l'API :
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1
 ```
+
+Puis l'interface, dans un second terminal :
+
+```powershell
+cd frontend; npm install; npm run dev
+```
+
+## API
 
 | Endpoint | Accès |
 |---|---|
@@ -45,13 +74,15 @@ Jamais de refus automatique. Le fichier n'est pas conservé. Limites : pas de PD
 
 ## Sécurité
 
-En place : JWT vérifié (HS256, expiration, audience, émetteur si `SUPABASE_URL`), rôle lu
-dans `app_metadata` et refusé par défaut, entrées bornées, corps limité à 64 Ko, erreurs 422
-sans les valeurs reçues, documentation coupée si `APP_ENV=production`.
+En place : JWT vérifié (HS256 ou ES256/RS256 via les clés du projet, expiration, audience,
+émetteur si `SUPABASE_URL`), rôle lu dans `app_metadata` et refusé par défaut, 30 écritures
+par minute et par utilisateur, entrées bornées, corps limité à 64 Ko (2 Mo pour les PDF),
+erreurs 422 sans les valeurs reçues, documentation coupée en production. Interface : token en
+cookie `httpOnly`, appels à l'API côté serveur, en-têtes CSP.
 
-Pas encore en place : limitation de débit, HTTPS (à fournir par le proxy), chiffrement de la
-base SQLite, tokens asymétriques (JWKS), audit des dépendances. Ne pas utiliser de données
-réelles.
+Pas en place : HTTPS (à fournir par un proxy), chiffrement de la base SQLite, audit des
+dépendances Python, scan de sécurité approfondi. La limite de débit vaut pour un seul
+processus. Modèle entraîné sur données synthétiques. Ne pas utiliser de données réelles.
 
 ## Lancer les tests
 
@@ -59,4 +90,5 @@ réelles.
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-🚧 En construction.
+La CI GitHub (`.github/workflows/ci.yml`) lance les tests, le build web, `npm audit` et la
+construction des images.
