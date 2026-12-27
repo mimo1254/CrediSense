@@ -48,12 +48,12 @@ export async function login(form: FormData) {
     store.delete(COOKIE);
     redirect(`/login?error=${errorCode(check)}`);
   }
-  redirect("/");
+  redirect("/applications");
 }
 
 export async function logout() {
   (await cookies()).delete(COOKIE);
-  redirect("/login");
+  redirect("/");
 }
 
 export async function analyze(form: FormData) {
@@ -75,7 +75,7 @@ export async function analyze(form: FormData) {
 
 export async function uploadPayslip(applicationId: string, form: FormData) {
   // L'argument d'une action vient du client : on le revalide avant de construire l'URL.
-  if (!ID.test(applicationId)) redirect("/");
+  if (!ID.test(applicationId)) redirect("/applications");
   const file = form.get("file");
   const body = new FormData();
   if (file instanceof File) body.set("file", file);

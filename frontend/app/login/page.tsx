@@ -1,4 +1,5 @@
 import { login } from "../actions";
+import { SubmitButton } from "../submit-button";
 import { errorMessage } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -7,23 +8,24 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const message = errorMessage((await searchParams).error);
   const supabase = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
   return (
-    <>
+    <div className="stack" style={{ maxWidth: "30rem", margin: "0 auto" }}>
       <h1>Connexion analyste</h1>
       {message && <p className="notice" role="alert">{message}</p>}
-      <form action={login} className="grid">
+      <form action={login} className="card grid">
         {supabase ? (
           <>
-            <label>E-mail<input name="email" type="email" required autoComplete="username" /></label>
-            <label>Mot de passe<input name="password" type="password" required autoComplete="current-password" /></label>
+            <label className="full">E-mail<input name="email" type="email" required autoComplete="username" /></label>
+            <label className="full">Mot de passe<input name="password" type="password" required autoComplete="current-password" /></label>
           </>
         ) : (
           <label className="full">
-            <span>Token de démonstration (<code>python -m scripts.dev_token</code>)</span>
+            Token de démonstration
             <textarea name="token" rows={4} required autoComplete="off" />
+            <span className="muted">Généré par <code>python -m scripts.dev_token</code></span>
           </label>
         )}
-        <button className="full">Se connecter</button>
+        <SubmitButton label="Se connecter" pending="Connexion…" />
       </form>
-    </>
+    </div>
   );
 }

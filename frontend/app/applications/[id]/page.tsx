@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { uploadPayslip } from "../../actions";
+import { SubmitButton } from "../../submit-button";
 import { api, errorCode, errorMessage, LABELS, type CreditDecision } from "@/lib/api";
 
 type Props = {
@@ -16,38 +18,64 @@ export default async function Detail({ params, searchParams }: Props) {
   if (!response.ok) return <p className="notice" role="alert">{errorMessage(errorCode(response))}</p>;
   const { decision: d }: { decision: CreditDecision } = await response.json();
   const message = errorMessage(error);
+  const score = Math.round(d.risk_assessment.risk_score * 100);
 
   return (
-    <>
-      <h1>
-        {d.application_id} : <span className={d.decision}>{LABELS[d.decision]}</span>
-      </h1>
-      <p>
-        Risque du modèle : <strong>{Math.round(d.risk_assessment.risk_score * 100)} %</strong>
-        <span className="muted"> ({d.risk_assessment.model_used === "none" ? "règles de repli" : "modèle ML"})</span>
-      </p>
-      <h2>Rapport</h2>
-      <p className="report">{d.report}</p>
-      {d.degraded && <p className="muted">Rapport généré sans LLM.</p>}
-      <h2>Raisons</h2>
-      <ul>{d.reasons.map((reason, i) => <li key={i}>{reason}</li>)}</ul>
-      {d.rule_hits.length > 0 && (
-        <>
-          <h2>Preuves</h2>
-          <ul>{d.rule_hits.map((hit, i) => <li key={i}><strong>{hit.title}</strong> : {hit.evidence}</li>)}</ul>
-        </>
-      )}
-      <h2>Contrôler une fiche de paie</h2>
-      {message && <p className="notice" role="alert">{message}</p>}
-      {signals !== undefined && (
-        <p className="notice" role="status">
-          {signals === "0" ? "Document contrôlé : aucun signal." : "Document contrôlé : signaux détectés. Les signaux forts figurent dans les preuves."}
+    <div className="stack">
+      <p><Link href="/applications">Retour aux demandes</Link></p>
+      <div className="row">
+        <h1>{d.application_id}</h1>
+        <span className={`badge ${d.decision}`}>{LABELS[d.decision]}</span>
+      </div>
+
+      <section className="card">
+        <h2>Risque du modèle : {score} %</h2>
+        <div className="meter" role="img" aria-label={`Risque ${score} sur 100. Examen manuel à partir de 40, refus à partir de 70.`}>
+          <i style={{ width: `${score}%` }} />
+          <b style={{ left: "40%" }}><span>examen 40 %</span></b>
+          <b style={{ left: "70%" }}><span>refus 70 %</span></b>
+        </div>
+        <p className="muted">
+          {d.risk_assessment.model_used === "none" ? "Calculé par les règles de repli." : "Calculé par le modèle d'apprentissage."}
+          {" "}La décision combine ce score avec les règles et les documents.
         </p>
-      )}
-      <form action={uploadPayslip.bind(null, d.application_id)} className="grid">
-        <label>Fiche de paie (PDF, 2 Mo maximum)<input type="file" name="file" accept="application/pdf" required /></label>
-        <button className="full">Contrôler</button>
-      </form>
-    </>
+      </section>
+
+      <div className="split">
+        <section className="card">
+          <h2>Preuves</h2>
+          {d.rule_hits.length > 0 ? (
+            <ul className="evidence">
+              {d.rule_hits.map((hit, i) => <li key={i}><strong>{hit.title}</strong>{hit.evidence}</li>)}
+            </ul>
+          ) : (
+            <p className="muted" style={{ marginTop: "0.75rem" }}>Aucune règle ni alerte déclenchée.</p>
+          )}
+          <h3 style={{ marginTop: "1.5rem" }}>Raisons</h3>
+          <ul>{d.reasons.map((reason, i) => <li key={i}>{reason}</li>)}</ul>
+        </section>
+
+        <div className="stack">
+          <section className="card">
+            <h2>Contrôler une fiche de paie</h2>
+            {message && <p className="notice" role="alert">{message}</p>}
+            {signals !== undefined && (
+              <p className={signals === "0" ? "notice info" : "notice"} role="status">
+                {signals === "0" ? "Document contrôlé : aucun signal." : "Document contrôlé : signaux détectés. Les signaux forts figurent dans les preuves."}
+              </p>
+            )}
+            <form action={uploadPayslip.bind(null, d.application_id)} className="grid" style={{ marginTop: "1rem" }}>
+              <label className="full">Fiche de paie (PDF, 2 Mo maximum)<input type="file" name="file" accept="application/pdf" required /></label>
+              <SubmitButton label="Contrôler le document" pending="Contrôle en cours…" />
+            </form>
+          </section>
+          <section className="card">
+            <h2>Rapport</h2>
+            <p className="report">{d.report}</p>
+            {d.degraded && <p className="muted" style={{ marginTop: "0.75rem" }}>Rapport généré sans modèle de langage.</p>}
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }
