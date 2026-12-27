@@ -95,6 +95,7 @@ def test_income_mismatch_sends_to_manual_review(client):  # noqa: F811
     stored = client.get("/applications/API-1", headers=_auth()).json()["decision"]
     assert stored["decision"] == "manual_review"
     assert "2800" in stored["rule_hits"][-1]["evidence"]
+    assert stored["report"].startswith("Décision après contrôle du document : examen manuel")
     assert client.get("/applications", headers=_auth()).json()[0]["decision"] == "manual_review"
 
 

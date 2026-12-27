@@ -34,7 +34,10 @@ def _escalate(record: DecisionRecord, signals: list[RuleHit]) -> None:
     if result["decision"] == "approved":
         result["decision"] = "manual_review"
         result["confidence"] = 0.5
-        result["report"] += "\nExamen manuel demandé après contrôle du document."
+        result["report"] = (
+            "Décision après contrôle du document : examen manuel.\n"
+            f"Analyse initiale du dossier :\n{result['report']}"
+        )
         record.decision = "manual_review"
     record.result = result  # nouvel objet : SQLAlchemy détecte le changement
 
