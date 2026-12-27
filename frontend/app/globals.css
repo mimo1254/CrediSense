@@ -40,6 +40,10 @@ h3 { font-size: 1.1rem; font-weight: 700; }
 p { margin: 0; }
 :focus-visible { outline: 3px solid var(--sea); outline-offset: 3px; }
 
+/* Fond 3D : derrière le contenu, sans capter la souris */
+.bg3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0.75; }
+@media (max-width: 40rem) { .bg3d { opacity: 0.4; } }
+
 /* Navigation : pilule sombre flottante */
 .topbar { position: sticky; top: 0; z-index: 10; padding: 0.75rem 1rem 0; }
 .topbar > div {

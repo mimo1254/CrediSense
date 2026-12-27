@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import Link from "next/link";
 import { NavLink } from "@/components/nav-link";
+import { Background3D } from "@/components/background-3d";
 import { cookies } from "next/headers";
 import { logout } from "./actions";
 import { apiHealthy, COOKIE } from "@/lib/api";
@@ -21,6 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="fr" className={`${display.variable} ${body.variable}`}>
       <body>
+        <Background3D />
         <header className="topbar">
           <div>
             <Link href="/" className="brand">
