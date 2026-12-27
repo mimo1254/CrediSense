@@ -33,12 +33,16 @@ def generate_applications(n: int, seed: int = 42) -> tuple[list[LoanApplication]
         else:
             months_employed = int(rng.integers(0, 240))
         purpose = str(rng.choice(purp_choices, p=purp_p))
-        amount = float(np.clip(monthly_income * rng.uniform(2, 15), 500, 200000))
+        # Les cas "à zéro" (pas de dette, pas d'épargne) et les petits prêts doivent exister :
+        # sinon le modèle les traite comme des anomalies.
+        amount = float(np.clip(monthly_income * rng.uniform(0.2, 15), 500, 200000))
         term = int(rng.choice([12, 24, 36, 48, 60, 84, 120]))
-        existing_debt = float(np.clip(monthly_income * rng.uniform(0, 0.4), 0, monthly_income))
-        open_lines = int(rng.poisson(1.2))
+        has_debt = rng.random() < 0.6
+        existing_debt = float(monthly_income * rng.uniform(0.01, 0.4)) if has_debt else 0.0
+        open_lines = 1 + int(rng.poisson(0.8)) if has_debt else 0
         prior_defaults = int(rng.poisson(0.2))
-        savings = float(np.clip(rng.lognormal(mean=7.0, sigma=1.0), 0, 100000))
+        has_savings = rng.random() < 0.85
+        savings = float(min(rng.lognormal(mean=7.0, sigma=1.3), 100000)) if has_savings else 0.0
 
         app = LoanApplication(
             application_id=f"SYN-{i:06d}",

@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from app.ml.data_loader import load_training_data
 from app.ml.dataset import generate_dataset
@@ -72,6 +73,31 @@ def test_trained_model_predicts_and_explains():
     assert 0.0 <= assessment.risk_score <= 1.0
     assert assessment.feature_contributions
     assert len(assessment.feature_contributions) >= 1
+
+
+@pytest.mark.parametrize("existing_debt, savings", [(0, 6000), (0, 0), (500, 6000)])
+def test_trained_model_rates_clean_profiles_low(trained_model, existing_debt, savings):
+    clean = _app(
+        monthly_income=5000, requested_amount=6000, term_months=36, months_employed=48,
+        existing_monthly_debt=existing_debt, savings_balance=savings,
+        open_credit_lines=2 if existing_debt else 0,
+    )
+    assert trained_model.predict(clean).risk_score < 0.25
+
+
+def test_trained_model_rates_risky_profile_high(trained_model):
+    risky = _app(
+        monthly_income=1200, requested_amount=18000, term_months=12,
+        employment_status="sans_emploi", prior_defaults=2,
+    )
+    assert trained_model.predict(risky).risk_score > 0.7
+
+
+@pytest.fixture(scope="module")
+def trained_model():
+    """Même jeu que `python -m app.ml.train` (données synthétiques)."""
+    X, y, names = generate_dataset()
+    return RiskModel.train(X, y, names)
 
 
 def test_loader_falls_back_to_synthetic(tmp_path):
