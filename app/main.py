@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.applications import router as applications_router
 from app.api.documents import router as documents_router
+from app.auth import auth_configured
 from app.config import Settings, get_settings
 from app.db.models import DecisionRecord, DocumentRecord
 from app.db.session import build_engine
@@ -42,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None if production else "/openapi.json",
     )
     app.state.settings = settings
+    app.state.write_hits = {}
 
     origins = [o.strip() for o in settings.cors_allowed_origins.split(",") if o.strip()]
     app.add_middleware(
@@ -82,7 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "env": settings.app_env,
             "database_ready": database_ready,
             "llm_configured": bool(settings.ollama_model),
-            "auth_configured": bool(settings.supabase_jwt_secret),
+            "auth_configured": auth_configured(settings),
         }
 
     app.include_router(applications_router)

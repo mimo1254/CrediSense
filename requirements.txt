@@ -20,7 +20,7 @@ langgraph
 # Phase 5 — persistance et authentification
 sqlalchemy
 alembic
-pyjwt
+pyjwt[crypto]
 
 # Fraude documentaire
 pypdf

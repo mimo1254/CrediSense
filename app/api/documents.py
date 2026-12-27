@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.applications import ApplicationId, SessionDep, _find
-from app.auth import AnalystDep, require_analyst
+from app.auth import AnalystDep, limit_writes, require_analyst
 from app.db.models import DecisionRecord, DocumentRecord
 from app.documents.checks import check_document
 from app.documents.extract import MAX_PDF_BYTES, InvalidDocument, parse_payslip, read_pdf
@@ -40,7 +40,10 @@ def _escalate(record: DecisionRecord, signals: list[RuleHit]) -> None:
 
 
 @router.post(
-    "/{application_id}/documents", status_code=201, max_body_size=MAX_UPLOAD_BODY
+    "/{application_id}/documents",
+    status_code=201,
+    max_body_size=MAX_UPLOAD_BODY,
+    dependencies=[Depends(limit_writes)],
 )
 def check_payslip(
     application_id: ApplicationId,

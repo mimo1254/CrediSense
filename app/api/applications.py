@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.agents.graph import analyze_application
-from app.auth import AnalystDep, require_analyst
+from app.auth import AnalystDep, limit_writes, require_analyst
 from app.db.models import DecisionRecord
 from app.db.session import get_session
 from app.schemas import (
@@ -47,7 +47,7 @@ def _find(session: Session, application_id: str) -> DecisionRecord | None:
     return session.scalar(query)
 
 
-@router.post("/analyze", status_code=201)
+@router.post("/analyze", status_code=201, dependencies=[Depends(limit_writes)])
 def analyze(
     payload: AnalyzeApplicationRequest,
     request: Request,

@@ -1,6 +1,7 @@
 """Tests API et sécurité. Base temporaire créée par la migration, sans Ollama."""
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import jwt
 import pytest
@@ -8,6 +9,7 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
 from app.config import Settings
@@ -211,3 +213,37 @@ def test_docs_disabled_in_production(tmp_path):
     with TestClient(create_app(_settings(tmp_path, app_env="production"))) as c:
         assert c.get("/docs").status_code == 404
         assert c.get("/openapi.json").status_code == 404
+
+
+def test_write_rate_limit(tmp_path):
+    settings = _settings(tmp_path, rate_limit_per_minute=2)
+    _migrate(settings.database_url)
+    with TestClient(create_app(settings)) as c:
+        codes = [
+            c.post(
+                "/applications/analyze",
+                json=_payload(application_id=f"R-{i}"),
+                headers=_auth(),
+            ).status_code
+            for i in range(3)
+        ]
+        assert codes == [201, 201, 429]
+        assert c.get("/applications", headers=_auth()).status_code == 200
+
+
+@pytest.mark.parametrize("signed_by_project, expected", [(True, 200), (False, 401)])
+def test_asymmetric_tokens_use_project_keys(tmp_path, monkeypatch, signed_by_project, expected):
+    project_key = ec.generate_private_key(ec.SECP256R1())
+    signer = project_key if signed_by_project else ec.generate_private_key(ec.SECP256R1())
+    monkeypatch.setattr(
+        jwt.PyJWKClient,
+        "get_signing_key_from_jwt",
+        lambda self, token: SimpleNamespace(key=project_key.public_key()),
+    )
+    url = "https://example.supabase.co"
+    settings = _settings(tmp_path, supabase_url=url, supabase_jwt_secret=None)
+    _migrate(settings.database_url)
+    token = _token(secret=signer, algorithm="ES256", iss=f"{url}/auth/v1")
+    with TestClient(create_app(settings)) as c:
+        assert c.get("/applications", headers=_auth(token)).status_code == expected
+        assert c.get("/applications", headers=_auth(_token())).status_code == 401
