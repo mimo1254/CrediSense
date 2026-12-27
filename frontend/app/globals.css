@@ -290,3 +290,13 @@ input::file-selector-button {
 .block { display: block; }
 .check { display: flex; align-items: center; gap: 0.6rem; }
 .check input { width: 1.1rem; height: 1.1rem; min-height: 0; }
+
+.tabs { display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.3rem; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; width: fit-content; max-width: 100%; }
+.tabs a { padding: 0.55rem 1.1rem; border-radius: 999px; white-space: nowrap; font-weight: 600; text-decoration: none; color: var(--ink); }
+.tabs a[aria-current="page"] { background: var(--ink); color: var(--surface); }
+.rules .check { flex: 1 1 18rem; font-weight: 400; }
+.block { display: block; }
+.weight { grid-template-columns: auto 6rem; align-items: center; }
+details.ask { border-top: 1px solid var(--line); padding: 0.75rem 0; }
+details.ask summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 30rem) { .tabs a { padding: 0.5rem 0.7rem; font-size: 0.9rem; } }

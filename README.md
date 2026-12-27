@@ -86,6 +86,17 @@ Endpoints ajoutés : `/me`, `/dossiers`, `/dossiers/{id}`, `/dossiers/{id}/trans
 3. Base Postgres (facultatif) : `DATABASE_URL` avec l'URI « Session pooler ». Les migrations
    tournent au démarrage et activent la sécurité par ligne sur chaque table.
 
+## Offre, e-mails et réglage des règles
+
+- **Offre PDF** : disponible après approbation, scellée (HMAC, `IDENTIFIER_SECRET`). Son QR code
+  ouvre `/verify/{dossier}` (page publique, aucun nom affiché). Adresse du lien : `PUBLIC_APP_URL`.
+  Document de démonstration, sans valeur contractuelle.
+- **E-mails** : au changement d'étape et aux messages visibles. Sans `SMTP_HOST`, ils sont
+  enregistrés comme « simulés ». `NOTIFY_ALLOWLIST` limite les destinataires réels.
+- **Règles** : un responsable change poids et activation après un essai sur l'historique
+  (`/rules`), sans modifier le code.
+- **Session** : avec Supabase, elle se renouvelle seule pendant 8 heures.
+
 ## Fraude documentaire (fiche de paie)
 
 `POST /applications/{id}/documents` (analyst, admin) : envoi d'un PDF (champ `file`, 2 Mo et

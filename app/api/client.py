@@ -52,6 +52,7 @@ def submit(
     record = service.create_dossier(
         session, application, model=request.app.state.model, settings=request.app.state.settings,
         actor=user.sub, role=user.role, owner=user.sub, contact=payload.contact,
+        owner_email=user.email,
     )
     session.commit()
     return service.client_view(session, record)

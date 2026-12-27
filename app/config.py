@@ -25,6 +25,16 @@ class Settings(BaseSettings):
 
     identifier_secret: str | None = None  # clé HMAC des identifiants partagés
 
+    public_app_url: str = "http://localhost:3000"  # liens des QR codes
+
+    # E-mails : sans SMTP_HOST, ils sont enregistrés et marqués « simulés ».
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str = "CrediSense <no-reply@credisense.test>"
+    notify_allowlist: str = ""  # vide = aucune restriction
+
     rate_limit_per_minute: int = 30  # écritures par utilisateur
 
     cors_allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"

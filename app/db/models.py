@@ -22,6 +22,8 @@ class DecisionRecord(Base):
     )
     created_by: Mapped[str] = mapped_column(String(128))  # "sub" du token : traçabilité
     owner: Mapped[str | None] = mapped_column(String(128), index=True)  # client déposant
+    owner_email: Mapped[str | None] = mapped_column(String(254))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     stage: Mapped[str] = mapped_column(
         String(16), default="verification", server_default="verification"
     )
@@ -81,3 +83,32 @@ class IdentifierRecord(Base):
     )
     kind: Mapped[str] = mapped_column(String(16))
     digest: Mapped[str] = mapped_column(String(64), index=True)
+
+
+class RuleSettingRecord(Base):
+    __tablename__ = "rule_settings"
+
+    rule_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    enabled: Mapped[bool]
+    weight: Mapped[float]
+    updated_by: Mapped[str] = mapped_column(String(128))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+
+class NotificationRecord(Base):
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("decisions.application_id"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    recipient: Mapped[str] = mapped_column(String(254))
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(String(2000))
+    status: Mapped[str] = mapped_column(String(16))

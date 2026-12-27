@@ -12,6 +12,9 @@ from pydantic import BaseModel
 
 from app.schemas import LoanApplication, RuleHit, RulesResult
 
+# rule_id -> (active, poids)
+Overrides = dict[str, tuple[bool, float]]
+
 # Saturation du score : convertit une somme de poids en probabilité 0..1 (monotone).
 _SATURATION_K = 0.6
 # Plancher imposé au score quand une règle éliminatoire est déclenchée.
@@ -38,18 +41,22 @@ class RuleInfo(BaseModel):
     severity: str
     weight: float
     condition: str
+    enabled: bool = True
 
 
-def rule_catalogue() -> list[RuleInfo]:
+def rule_catalogue(overrides: Overrides | None = None) -> list[RuleInfo]:
     # Titres, poids et sévérités viennent du moteur : aucune copie à maintenir.
     sample = LoanApplication(
         application_id="CATALOGUE", applicant_name="-", applicant_age=30, monthly_income=1,
         requested_amount=1, term_months=12, loan_purpose="autre", employment_status="autre",
     )
-    return [
-        RuleInfo(id=rid, title=title, severity=severity, weight=weight, condition=_CONDITIONS[rid])
-        for rid, title, weight, severity, _, _ in _policy_rules(sample)
-    ]
+    overrides = overrides or {}
+    catalogue = []
+    for rid, title, weight, severity, _, _ in _policy_rules(sample):
+        enabled, weight = overrides.get(rid, (True, weight))
+        catalogue.append(RuleInfo(id=rid, title=title, severity=severity, weight=weight,
+                                  condition=_CONDITIONS[rid], enabled=enabled))
+    return catalogue
 
 
 def _policy_rules(app: LoanApplication) -> list[tuple[str, str, float, str, bool, str]]:
@@ -83,14 +90,16 @@ def _policy_rules(app: LoanApplication) -> list[tuple[str, str, float, str, bool
     ]
 
 
-def evaluate_rules(app: LoanApplication) -> RulesResult:
+def evaluate_rules(app: LoanApplication, overrides: Overrides | None = None) -> RulesResult:
+    overrides = overrides or {}
     hits: list[RuleHit] = []
     reasons: list[str] = []
     total_weight = 0.0
     has_knockout = False
 
     for rid, title, weight, severity, triggered, evidence in _policy_rules(app):
-        if triggered:
+        enabled, weight = overrides.get(rid, (True, weight))
+        if triggered and enabled:
             hits.append(
                 RuleHit(id=rid, title=title, weight=weight, evidence=evidence, severity=severity)
             )

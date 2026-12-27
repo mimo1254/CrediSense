@@ -8,6 +8,7 @@ from app.agents.state import DecisionState
 from app.assessment import assess_application
 from app.config import Settings, get_settings
 from app.ml.model import RiskModel
+from app.rules.engine import Overrides
 from app.schemas import CreditDecision, DecisionType, LoanApplication
 
 REJECT_THRESHOLD = 0.70
@@ -32,9 +33,9 @@ def _confidence(decision: DecisionType, fused_score: float) -> float:
     return 0.5
 
 
-def build_graph(model: RiskModel, settings: Settings):
+def build_graph(model: RiskModel, settings: Settings, overrides: Overrides | None = None):
     def assess_node(state: DecisionState) -> DecisionState:
-        return {"assessment": assess_application(state["application"], model)}
+        return {"assessment": assess_application(state["application"], model, overrides)}
 
     def decide_node(state: DecisionState) -> DecisionState:
         fusion = state["assessment"].fusion
@@ -71,6 +72,7 @@ def analyze_application(
     application: LoanApplication,
     model: RiskModel | None = None,
     settings: Settings | None = None,
+    overrides: Overrides | None = None,
 ) -> CreditDecision:
-    pipeline = build_graph(model or RiskModel.load(), settings or get_settings())
+    pipeline = build_graph(model or RiskModel.load(), settings or get_settings(), overrides)
     return pipeline.invoke({"application": application})["result"]

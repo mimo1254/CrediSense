@@ -1,12 +1,13 @@
 """Cycle de vie : vues du personnel (analyste, responsable)."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 
+from app import notifications
 from app.api.applications import ApplicationId, SessionDep, _find
 from app.auth import AnalystDep, UserDep, limit_writes, require_analyst
-from app.db.models import DecisionRecord, DocumentRecord
+from app.db.models import DecisionRecord, DocumentRecord, NotificationRecord
 from app.dossiers import service
 from app.dossiers.schemas import (
     Dossier,
@@ -63,6 +64,11 @@ def read_dossier(application_id: ApplicationId, session: SessionDep, user: Analy
         next_stages=targets,
         comment_required=service.comment_required(record, targets),
         copilot=service.copilot(record, len(documents), links),
+        notifications=list(session.scalars(
+            select(NotificationRecord)
+            .where(NotificationRecord.application_id == application_id)
+            .order_by(NotificationRecord.id)
+        )),
     )
 
 
@@ -71,7 +77,7 @@ def read_dossier(application_id: ApplicationId, session: SessionDep, user: Analy
 )
 def move(
     application_id: ApplicationId, payload: TransitionRequest, session: SessionDep,
-    user: AnalystDep,
+    user: AnalystDep, request: Request,
 ) -> None:
     record = _record(session, application_id)
     try:
@@ -79,18 +85,26 @@ def move(
     except service.TransitionError as exc:
         raise HTTPException(exc.status, str(exc)) from None
     session.commit()
+    notifications.deliver(session, request.app.state.settings)
 
 
 @router.post(
     "/dossiers/{application_id}/messages", status_code=204, dependencies=[Depends(limit_writes)]
 )
 def post_message(
-    application_id: ApplicationId, payload: MessageRequest, session: SessionDep, user: AnalystDep
+    application_id: ApplicationId, payload: MessageRequest, session: SessionDep, user: AnalystDep,
+    request: Request,
 ) -> None:
-    _record(session, application_id)
+    record = _record(session, application_id)
+    if payload.visible_to_client:
+        notifications.queue(
+            session, record, f"Nouveau message sur la demande {application_id}",
+            "Un message vous attend dans votre espace.\n\nCrediSense (démonstration)",
+        )
     service.log(session, application_id, user.sub, user.role, "message", payload.text,
                 visible=payload.visible_to_client)
     session.commit()
+    notifications.deliver(session, request.app.state.settings)
 
 
 @router.get("/network")

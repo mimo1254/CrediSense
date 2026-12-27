@@ -2,15 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { staffMessage, transition, uploadPayslip } from "../../actions";
 import { Timeline } from "@/components/timeline";
+import { Tabs } from "@/components/tabs";
 import { ACTION_LABELS, amount, STAGE_BADGE, STAGE_LABELS, type Dossier } from "@/lib/dossiers";
 import { SubmitButton } from "../../submit-button";
 import { Pipeline, type Step } from "@/components/pipeline";
 import { RiskGauge } from "@/components/risk-gauge";
 import { api, errorCode, errorMessage, LABELS, type DocumentCheck } from "@/lib/api";
 
+const TABS: [string, string][] = [["decision", "Décision"], ["preuves", "Preuves"], ["documents", "Documents"], ["journal", "Journal"]];
+const SENT: Record<string, string> = { sent: "envoyé", simulated: "simulé (aucun SMTP configuré)", blocked: "bloqué (destinataire hors liste)", failed: "échec", pending: "en attente" };
+
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; signals?: string }>;
+  searchParams: Promise<{ error?: string; signals?: string; tab?: string }>;
 };
 
 const money = (n: number | null) => (n === null ? "non lu" : `${n.toLocaleString("fr-FR")} DT`);
@@ -18,7 +22,8 @@ const money = (n: number | null) => (n === null ? "non lu" : `${n.toLocaleString
 export default async function Detail({ params, searchParams }: Props) {
   const { id } = await params;
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) notFound();
-  const { error, signals } = await searchParams;
+  const { error, signals, tab: asked } = await searchParams;
+  const tab = TABS.find(([key]) => key === asked)?.[0] ?? "decision";
   const [response, checksResponse] = await Promise.all([
     api(`/dossiers/${id}`),
     api(`/applications/${id}/documents`),
@@ -59,7 +64,12 @@ export default async function Detail({ params, searchParams }: Props) {
         Recommandation du moteur : <span className={`badge ${d.decision}`}>{LABELS[d.decision]}</span>
       </p>
       {message && <p className="notice" role="alert">{message}</p>}
+      {(dossier.stage === "approved" || dossier.stage === "disbursed") && (
+        <p><a className="btn ghost" href={`/offer/${id}`}>Télécharger l’offre (PDF)</a></p>
+      )}
+      <Tabs base={`/applications/${id}`} current={tab} tabs={TABS} />
 
+      {tab === "decision" && <>
       <div className="split">
         <section className="card">
           <h2>Décision humaine</h2>
@@ -93,8 +103,18 @@ export default async function Detail({ params, searchParams }: Props) {
         <section className="card">
           <h2>Copilote</h2>
           <p className="gap">{dossier.copilot.summary}</p>
-          <p className="gap"><strong>{dossier.copilot.next_action}</strong></p>
-          <p className="muted small gap">Message proposé au demandeur : « {dossier.copilot.client_message} »</p>
+          <details className="ask gap" open>
+            <summary>Que faire maintenant ?</summary>
+            <p>{dossier.copilot.next_action}</p>
+          </details>
+          <details className="ask">
+            <summary>Pourquoi cette recommandation ?</summary>
+            <ul>{d.reasons.map((reason, i) => <li key={i}>{reason}</li>)}</ul>
+          </details>
+          <details className="ask">
+            <summary>Que dire au demandeur ?</summary>
+            <p>« {dossier.copilot.client_message} »</p>
+          </details>
           {dossier.links.length > 0 && (
             <ul className="evidence">
               {dossier.links.map((l) => (
@@ -107,7 +127,9 @@ export default async function Detail({ params, searchParams }: Props) {
           <p className="muted small gap">Résumé à base de règles, sans modèle de langage.</p>
         </section>
       </div>
+      </>}
 
+      {tab === "preuves" && <>
       <div className="split">
         <section className="card">
           <RiskGauge score={d.risk_assessment.risk_score} />
@@ -120,8 +142,7 @@ export default async function Detail({ params, searchParams }: Props) {
         </section>
       </div>
 
-      <div className="split">
-        <section className="card">
+      <section className="card">
           <h2>Preuves</h2>
           {d.rule_hits.length > 0 ? (
             <ul className="evidence">
@@ -135,7 +156,9 @@ export default async function Detail({ params, searchParams }: Props) {
           <h3 className="gap">Rapport</h3>
           <p className="report">{d.report}</p>
         </section>
+      </>}
 
+      {tab === "documents" && (
         <section className="card">
           <h2>Fiche de paie</h2>
           {signals !== undefined && (
@@ -161,8 +184,17 @@ export default async function Detail({ params, searchParams }: Props) {
             <SubmitButton label="Contrôler le document" pending="Contrôle en cours…" />
           </form>
         </section>
-      </div>
+      )}
 
+      {tab === "journal" && <>
+      {dossier.notifications.length > 0 && (
+        <section className="card">
+          <h2>E-mails au demandeur</h2>
+          <ul className="evidence">
+            {dossier.notifications.map((n, i) => <li key={i}><strong>{n.subject}</strong>{SENT[n.status] ?? n.status}</li>)}
+          </ul>
+        </section>
+      )}
       <section className="card">
         <h2>Journal du dossier</h2>
         <Timeline events={dossier.events} staff />
@@ -172,6 +204,7 @@ export default async function Detail({ params, searchParams }: Props) {
           <SubmitButton label="Ajouter au journal" pending="Envoi…" />
         </form>
       </section>
+      </>}
     </div>
   );
 }

@@ -41,6 +41,7 @@ export type Dossier = {
   monthly_income: number; stage: Stage; decision: CreditDecision; events: DossierEvent[];
   links: { application_id: string; kinds: string[] }[]; next_stages: Stage[]; comment_required: Stage[];
   copilot: { summary: string; next_action: string; client_message: string };
+  notifications: { created_at: string; subject: string; status: string }[];
 };
 export type ClientDossier = {
   application_id: string; requested_amount: number; term_months: number; stage: Stage;

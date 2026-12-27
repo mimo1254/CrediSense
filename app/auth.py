@@ -19,6 +19,7 @@ from app.config import Settings
 
 STAFF_ROLES = frozenset({"analyst", "manager", "admin"})
 CLIENT_ROLES = frozenset({"client"})
+MANAGER_ROLES = frozenset({"manager", "admin"})
 ALL_ROLES = STAFF_ROLES | CLIENT_ROLES
 ASYMMETRIC_ALGORITHMS = ("ES256", "RS256")
 MIN_SECRET_LENGTH = 32
@@ -30,6 +31,7 @@ _bearer = HTTPBearer(auto_error=False)
 class User:
     sub: str
     role: str
+    email: str | None = None
 
 
 def _unauthorized() -> HTTPException:
@@ -86,7 +88,11 @@ def require_user(
     role = metadata.get("role") if isinstance(metadata, dict) else None
     if not isinstance(role, str) or role not in ALL_ROLES:
         raise HTTPException(403, "Accès refusé")
-    return User(sub=str(claims["sub"])[:128], role=role)
+    email = claims.get("email")
+    return User(
+        sub=str(claims["sub"])[:128], role=role,
+        email=email[:254] if isinstance(email, str) else None,
+    )
 
 
 UserDep = Annotated[User, Depends(require_user)]
@@ -105,7 +111,14 @@ def require_client(user: UserDep) -> User:
     return user
 
 
+def require_manager(user: UserDep) -> User:
+    if user.role not in MANAGER_ROLES:
+        raise HTTPException(403, "Réservé aux responsables")
+    return user
+
+
 AnalystDep = Annotated[User, Depends(require_analyst)]
+ManagerDep = Annotated[User, Depends(require_manager)]
 ClientDep = Annotated[User, Depends(require_client)]
 
 

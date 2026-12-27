@@ -70,6 +70,14 @@ class Event(BaseModel):
         return value if value.tzinfo else value.replace(tzinfo=UTC)  # SQLite perd le fuseau
 
 
+class Notification(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    created_at: datetime
+    subject: str
+    status: str
+
+
 class Link(BaseModel):
     """Autre dossier partageant une donnée."""
 
@@ -109,6 +117,7 @@ class Dossier(BaseModel):
     next_stages: list[Stage]
     comment_required: list[Stage]
     copilot: Copilot
+    notifications: list[Notification]
 
 
 class ClientDossier(BaseModel):

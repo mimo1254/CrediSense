@@ -39,6 +39,9 @@ export default async function ClientDetail({ params, searchParams }: Props) {
       </div>
       {message && <p className="notice" role="alert">{message}</p>}
       {sent && <p className="notice info" role="status">Envoyé.</p>}
+      {(d.stage === "approved" || d.stage === "disbursed") && (
+        <p><a className="btn" href={`/offer/${d.application_id}`}>Télécharger mon offre (PDF)</a></p>
+      )}
       <div className="split">
         <section className="card">
           <h2>Avancement</h2>

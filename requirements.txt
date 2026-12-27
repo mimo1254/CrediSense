@@ -28,3 +28,6 @@ python-multipart==0.0.37
 
 # Base Postgres (Supabase)
 psycopg[binary]==3.3.11
+
+# Offre de prêt en PDF
+reportlab==5.2.0

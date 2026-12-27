@@ -2,7 +2,8 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { api, COOKIE, errorCode, errorMessage, type RuleHit } from "@/lib/api";
+import { api, errorCode, errorMessage, type Backtest, type RuleHit } from "@/lib/api";
+import { COOKIE, passwordSession, REFRESH_COOKIE, revoke, sessionCookies, type Session } from "@/lib/session";
 import { STAGES } from "@/lib/dossiers";
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -19,41 +20,36 @@ const NUMBERS = [
 ];
 const TEXTS = ["application_id", "applicant_name", "loan_purpose", "employment_status"];
 
-async function supabaseToken(form: FormData): Promise<string | null> {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
-  if (!url || !key) return String(form.get("token") ?? "").trim() || null;
-  const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    cache: "no-store",
-    headers: { apikey: key, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
-  });
-  if (!response.ok) return null;
-  return (await response.json()).access_token ?? null;
+/** Supabase si configuré ; sinon un token de développement collé à la main. */
+async function openSession(form: FormData): Promise<Session | null> {
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY) {
+    return passwordSession(form.get("email"), form.get("password"));
+  }
+  const token = String(form.get("token") ?? "").trim();
+  return token ? { access_token: token } : null;
 }
 
 export async function login(form: FormData) {
-  const token = await supabaseToken(form);
-  if (!token) redirect("/login?error=401");
+  const session = await openSession(form);
+  if (!session) redirect("/login?error=401");
   const store = await cookies();
-  store.set(COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 3600,
-    path: "/",
-  });
+  store.delete(REFRESH_COOKIE);
+  for (const cookie of sessionCookies(session)) store.set(cookie);
   const check = await api("/me");
   if (!check.ok) {
     store.delete(COOKIE);
+    store.delete(REFRESH_COOKIE);
     redirect(`/login?error=${errorCode(check)}`);
   }
   redirect((await check.json()).role === "client" ? "/espace" : "/dashboard");
 }
 
 export async function logout() {
-  (await cookies()).delete(COOKIE);
+  const store = await cookies();
+  const token = store.get(COOKIE)?.value;
+  if (token) await revoke(token);
+  store.delete(COOKIE);
+  store.delete(REFRESH_COOKIE);
   redirect("/");
 }
 
@@ -100,7 +96,7 @@ export async function uploadPayslip(applicationId: string, form: FormData) {
   const query = response.ok
     ? `signals=${(await response.json()).signals.length}`
     : `error=${errorCode(response)}`;
-  redirect(`/applications/${applicationId}?${query}`);
+  redirect(`/applications/${applicationId}?tab=documents&${query}`);
 }
 
 const json = (path: string, body: unknown) =>
@@ -121,7 +117,7 @@ export async function staffMessage(applicationId: string, form: FormData) {
   const response = await json(`/dossiers/${applicationId}/messages`, {
     text: String(form.get("text") ?? ""), visible_to_client: form.get("visible") === "on",
   });
-  redirect(`/applications/${applicationId}${response.ok ? "" : `?error=${errorCode(response)}`}`);
+  redirect(`/applications/${applicationId}?tab=journal${response.ok ? "" : `&error=${errorCode(response)}`}`);
 }
 
 export async function submitRequest(form: FormData) {
@@ -150,4 +146,24 @@ export async function clientMessage(applicationId: string, form: FormData) {
     text: String(form.get("text") ?? ""),
   });
   redirect(`/espace/${applicationId}?${response.ok ? "sent=1" : `error=${errorCode(response)}`}`);
+}
+
+export type PolicyState = { error?: string | null; saved?: boolean; backtest?: Backtest };
+
+/** Essaie ou enregistre les réglages. Le rôle est contrôlé par l'API. */
+export async function policy(_: PolicyState, form: FormData): Promise<PolicyState> {
+  const changes: Record<string, { enabled: boolean; weight: number }> = {};
+  for (const [name, value] of form.entries()) {
+    if (!name.startsWith("w:")) continue;
+    const id = name.slice(2);
+    changes[id] = { enabled: form.get(`on:${id}`) === "on", weight: Number(value) };
+  }
+  const save = form.get("intent") === "save";
+  const response = await api(save ? "/rules" : "/rules/backtest", {
+    method: save ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ changes }),
+  });
+  if (!response.ok) return { error: errorMessage(errorCode(response)) };
+  return save ? { saved: true } : { backtest: await response.json() };
 }

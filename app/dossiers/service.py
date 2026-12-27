@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import notifications
 from app.agents.graph import analyze_application
 from app.config import Settings
 from app.db.models import DecisionRecord, DocumentRecord, EventRecord, IdentifierRecord
@@ -22,6 +23,7 @@ from app.dossiers.schemas import (
     Stage,
     StageStats,
 )
+from app.rules.settings import load_overrides
 from app.schemas import LoanApplication
 
 STAGES: tuple[Stage, ...] = (
@@ -79,13 +81,17 @@ def _digest(kind: str, value: str, settings: Settings) -> str:
 def create_dossier(
     session: Session, application: LoanApplication, *, model, settings: Settings, actor: str,
     role: str, owner: str | None = None, contact: Contact | None = None,
+    owner_email: str | None = None,
 ) -> DecisionRecord:
     """Analyse puis enregistre. L'appelant fait le commit."""
-    decision = analyze_application(application, model=model, settings=settings)
+    decision = analyze_application(
+        application, model=model, settings=settings, overrides=load_overrides(session)
+    )
     record = DecisionRecord(
         application_id=application.application_id,
         created_by=actor,
         owner=owner,
+        owner_email=owner_email,
         stage="verification",
         stage_since=datetime.now(UTC),
         decision=decision.decision,
@@ -157,6 +163,13 @@ def transition(
         raise TransitionError(422, "Justification d'au moins 10 caractères requise")
     record.stage = to
     record.stage_since = datetime.now(UTC)
+    if to == "approved":
+        record.approved_at = record.stage_since
+    notifications.queue(
+        session, record, f"Votre demande {record.application_id} : {STAGE_LABELS[to]}",
+        f"Bonjour,\n\nVotre demande est à l'étape « {STAGE_LABELS[to]} ».\n"
+        "Connectez-vous à votre espace pour le détail.\n\nCrediSense (démonstration)",
+    )
     log(session, record.application_id, actor, role, "stage", f"Étape : {STAGE_LABELS[to]}",
         visible=True)
     if comment.strip():

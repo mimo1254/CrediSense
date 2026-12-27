@@ -1,9 +1,10 @@
 // Appels à l'API, côté serveur uniquement : le token ne quitte jamais le cookie httpOnly.
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { COOKIE } from "./session";
 
 export const API_URL = process.env.API_URL ?? "http://127.0.0.1:8000";
-export const COOKIE = "credisense_token";
+export { COOKIE } from "./session";
 
 export type Decision = "approved" | "manual_review" | "rejected";
 
@@ -47,6 +48,14 @@ export type RuleInfo = {
   severity: "info" | "warn" | "knockout";
   weight: number;
   condition: string;
+  enabled: boolean;
+};
+
+export type Backtest = {
+  total: number;
+  before: Record<Decision, number>;
+  after: Record<Decision, number>;
+  changed: { application_id: string; before: Decision; after: Decision }[];
 };
 
 export type DocumentCheck = {

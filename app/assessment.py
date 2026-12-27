@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.ml.model import RiskModel
-from app.rules.engine import evaluate_rules
+from app.rules.engine import Overrides, evaluate_rules
 from app.rules.fusion import fuse
 from app.schemas import FusionResult, LoanApplication, RiskAssessment, RulesResult
 
@@ -20,8 +20,10 @@ class Assessment:
     fusion: FusionResult       # risque fusionné ML + règles
 
 
-def assess_application(app: LoanApplication, model: RiskModel) -> Assessment:
+def assess_application(
+    app: LoanApplication, model: RiskModel, overrides: Overrides | None = None
+) -> Assessment:
     risk = model.predict(app)
-    rules = evaluate_rules(app)
+    rules = evaluate_rules(app, overrides)
     fusion = fuse(risk.risk_score, rules.rule_score, rules.has_knockout)
     return Assessment(risk=risk, rules=rules, fusion=fusion)
