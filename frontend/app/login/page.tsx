@@ -18,7 +18,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         </ul>
       </section>
       <div className="stack">
-      <h1>Connexion analyste</h1>
+      <h1>Connexion</h1>
       {message && <p className="notice" role="alert">{message}</p>}
       <form action={login} className="card grid">
         {supabase ? (

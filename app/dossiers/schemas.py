@@ -1,10 +1,10 @@
 """Contrats du cycle de vie d'un dossier."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas import CreditDecision, DecisionType, EmploymentStatus, LoanPurpose
 
@@ -63,6 +63,11 @@ class Event(BaseModel):
     kind: str
     text: str
     visible_to_client: bool
+
+    @field_validator("created_at")
+    @classmethod
+    def utc(cls, value: datetime) -> datetime:
+        return value if value.tzinfo else value.replace(tzinfo=UTC)  # SQLite perd le fuseau
 
 
 class Link(BaseModel):

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { uploadPayslip } from "../../actions";
+import { staffMessage, transition, uploadPayslip } from "../../actions";
+import { Timeline } from "@/components/timeline";
+import { ACTION_LABELS, amount, STAGE_BADGE, STAGE_LABELS, type Dossier } from "@/lib/dossiers";
 import { SubmitButton } from "../../submit-button";
 import { Pipeline, type Step } from "@/components/pipeline";
 import { RiskGauge } from "@/components/risk-gauge";
-import { api, errorCode, errorMessage, LABELS, type CreditDecision, type DocumentCheck } from "@/lib/api";
+import { api, errorCode, errorMessage, LABELS, type DocumentCheck } from "@/lib/api";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -18,12 +20,13 @@ export default async function Detail({ params, searchParams }: Props) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) notFound();
   const { error, signals } = await searchParams;
   const [response, checksResponse] = await Promise.all([
-    api(`/applications/${id}`),
+    api(`/dossiers/${id}`),
     api(`/applications/${id}/documents`),
   ]);
   if (response.status === 404) notFound();
   if (!response.ok) return <p className="notice" role="alert">{errorMessage(errorCode(response))}</p>;
-  const { decision: d }: { decision: CreditDecision } = await response.json();
+  const dossier: Dossier = await response.json();
+  const d = dossier.decision;
   const checks: DocumentCheck[] | null = checksResponse.ok ? await checksResponse.json() : null;
   const message = errorMessage(error);
   const rules = d.rule_hits.filter((hit) => !hit.id.startsWith("DOC_"));
@@ -49,7 +52,60 @@ export default async function Detail({ params, searchParams }: Props) {
       <p><Link href="/applications">Retour aux demandes</Link></p>
       <div className="row">
         <h1>{d.application_id}</h1>
-        <span className={`badge ${d.decision}`}>{LABELS[d.decision]}</span>
+        <span className={`badge ${STAGE_BADGE[dossier.stage]}`}>{STAGE_LABELS[dossier.stage]}</span>
+      </div>
+      <p className="muted">
+        {dossier.applicant_name}, {amount(dossier.requested_amount)} sur {dossier.term_months} mois.
+        Recommandation du moteur : <span className={`badge ${d.decision}`}>{LABELS[d.decision]}</span>
+      </p>
+      {message && <p className="notice" role="alert">{message}</p>}
+
+      <div className="split">
+        <section className="card">
+          <h2>Décision humaine</h2>
+          {dossier.next_stages.length === 0 ? (
+            <p className="muted gap">
+              {dossier.stage === "committee" || dossier.stage === "approved"
+                ? "En attente d'un responsable."
+                : "Dossier clos."}
+            </p>
+          ) : (
+            <form action={transition.bind(null, id)} className="grid gap">
+              <label className="full">
+                Justification
+                <textarea name="comment" rows={3} maxLength={1000} />
+                {dossier.comment_required.length > 0 && (
+                  <span className="muted small">
+                    Obligatoire pour : {dossier.comment_required.map((s) => ACTION_LABELS[s].toLowerCase()).join(", ")}.
+                  </span>
+                )}
+              </label>
+              <div className="actions full">
+                {dossier.next_stages.map((stage, i) => (
+                  <button key={stage} name="to" value={stage} className={i === 0 ? "btn" : "btn ghost"}>
+                    {ACTION_LABELS[stage]}
+                  </button>
+                ))}
+              </div>
+            </form>
+          )}
+        </section>
+        <section className="card">
+          <h2>Copilote</h2>
+          <p className="gap">{dossier.copilot.summary}</p>
+          <p className="gap"><strong>{dossier.copilot.next_action}</strong></p>
+          <p className="muted small gap">Message proposé au demandeur : « {dossier.copilot.client_message} »</p>
+          {dossier.links.length > 0 && (
+            <ul className="evidence">
+              {dossier.links.map((l) => (
+                <li key={l.application_id}>
+                  <Link href={`/applications/${l.application_id}`}>{l.application_id}</Link> partage : {l.kinds.join(", ")}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="muted small gap">Résumé à base de règles, sans modèle de langage.</p>
+        </section>
       </div>
 
       <div className="split">
@@ -82,7 +138,6 @@ export default async function Detail({ params, searchParams }: Props) {
 
         <section className="card">
           <h2>Fiche de paie</h2>
-          {message && <p className="notice" role="alert">{message}</p>}
           {signals !== undefined && (
             <p className={signals === "0" ? "notice info" : "notice"} role="status">
               {signals === "0" ? "Document contrôlé : aucun signal." : "Document contrôlé : des signaux ont été détectés."}
@@ -107,6 +162,16 @@ export default async function Detail({ params, searchParams }: Props) {
           </form>
         </section>
       </div>
+
+      <section className="card">
+        <h2>Journal du dossier</h2>
+        <Timeline events={dossier.events} staff />
+        <form action={staffMessage.bind(null, id)} className="grid gap">
+          <label className="full">Note ou message<textarea name="text" rows={3} maxLength={1000} required /></label>
+          <label className="check full"><input type="checkbox" name="visible" /> Visible par le demandeur</label>
+          <SubmitButton label="Ajouter au journal" pending="Envoi…" />
+        </form>
+      </section>
     </div>
   );
 }

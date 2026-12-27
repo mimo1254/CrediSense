@@ -5,7 +5,7 @@ import { NavLink } from "@/components/nav-link";
 import { Background3D } from "@/components/background-3d";
 import { cookies } from "next/headers";
 import { logout } from "./actions";
-import { apiHealthy, COOKIE } from "@/lib/api";
+import { apiHealthy, COOKIE, currentRole } from "@/lib/api";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display" });
@@ -19,6 +19,12 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const signedIn = (await cookies()).has(COOKIE);
   const online = signedIn && (await apiHealthy());
+  const role = signedIn ? await currentRole() : null;
+  const links =
+    role === "client"
+      ? [["/espace", "Mes demandes"]]
+      : [["/dashboard", "Tableau de bord"], ["/applications", "Demandes"], ["/network", "Réseau"],
+         ["/performance", "Performance"], ["/rules", "Règles"]];
   return (
     <html lang="fr" className={`${display.variable} ${body.variable}`}>
       <body>
@@ -36,10 +42,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {signedIn ? (
                 <>
                   <span className={online ? "status on" : "status"}>{online ? "API en ligne" : "API hors ligne"}</span>
-                  <NavLink href="/dashboard">Tableau de bord</NavLink>
-                  <NavLink href="/applications">Demandes</NavLink>
-                  <NavLink href="/rules">Règles</NavLink>
-                  <Link href="/new" className="cta">Nouvelle demande</Link>
+                  {links.map(([href, label]) => <NavLink key={href} href={href}>{label}</NavLink>)}
+                  <Link href={role === "client" ? "/espace/nouvelle" : "/new"} className="cta">Nouvelle demande</Link>
                   <form action={logout}><button>Se déconnecter</button></form>
                 </>
               ) : (
@@ -53,10 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <p><strong>CrediSense</strong> Projet de démonstration sur données fictives.</p>
           {signedIn && (
             <nav aria-label="Pied de page">
-              <Link href="/dashboard">Tableau de bord</Link>
-              <Link href="/applications">Demandes</Link>
-              <Link href="/rules">Règles</Link>
-              <Link href="/new">Nouvelle demande</Link>
+              {links.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
             </nav>
           )}
         </footer>

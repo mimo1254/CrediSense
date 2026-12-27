@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { api, errorCode, errorMessage, LABELS, type Decision, type Summary } from "@/lib/api";
+import { Kanban } from "@/components/kanban";
 
 const PAGE_SIZE = 20;
 const FILTERS: (Decision | "")[] = ["", "approved", "manual_review", "rejected"];
@@ -25,6 +26,14 @@ export default async function Applications({ searchParams }: { searchParams: Pro
     }
     return `/applications?${next}`;
   };
+
+  const views = (
+    <nav className="pills" aria-label="Affichage">
+      <Link href="/applications" aria-current={board ? undefined : "true"}>Tableau</Link>
+      <Link href="/applications?view=board" aria-current={board ? "true" : undefined}>Suivi par étape</Link>
+    </nav>
+  );
+  if (board) return <Kanban views={views} />;
 
   // Une ligne de plus que la page : elle indique s'il existe une page suivante.
   const query = new URLSearchParams(filters);
@@ -57,12 +66,8 @@ export default async function Applications({ searchParams }: { searchParams: Pro
             </Link>
           ))}
         </nav>
-        <nav className="pills" aria-label="Affichage">
-          <Link href={href({ view: "" })} aria-current={board ? undefined : "true"}>Tableau</Link>
-          <Link href={href({ view: "board" })} aria-current={board ? "true" : undefined}>Colonnes</Link>
-        </nav>
+        {views}
         <form className="search" role="search">
-          {board && <input type="hidden" name="view" value="board" />}
           {decision && <input type="hidden" name="decision" value={decision} />}
           <input name="q" defaultValue={q} placeholder="Identifiant du dossier" aria-label="Identifiant du dossier" maxLength={64} />
           <button className="btn ghost">Chercher</button>
@@ -70,31 +75,6 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       </div>
       {rows.length === 0 ? (
         <p className="card">Aucun dossier ne correspond. Changez de filtre ou analysez une nouvelle demande.</p>
-      ) : board ? (
-        <div className="board">
-          {FILTERS.filter((f): f is Decision => f !== "" && (!decision || f === decision)).map((column) => {
-            const cards = rows.slice(0, PAGE_SIZE).filter((row) => row.decision === column);
-            return (
-              <section key={column} className="card">
-                <div className="row"><span className={`badge ${column}`}>{LABELS[column]}</span><strong>{cards.length}</strong></div>
-                <ul>
-                  {cards.map((row) => (
-                    <li key={row.application_id}>
-                      <Link href={`/applications/${row.application_id}`}>
-                        <strong>{row.application_id}</strong>
-                        <span className="score">
-                          <span><i style={{ width: `${row.risk_score * 100}%` }} /></span>
-                          {Math.round(row.risk_score * 100)} %
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                {cards.length === 0 && <p className="muted gap small">Aucun dossier sur cette page.</p>}
-              </section>
-            );
-          })}
-        </div>
       ) : (
         <div className="card table" style={{ paddingInline: 0 }}>
           <table>

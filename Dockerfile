@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
+COPY scripts/seed_demo.py ./scripts/
 
 # Le modèle est entraîné à la construction (données synthétiques), jamais copié du poste.
 RUN python -m app.ml.train \

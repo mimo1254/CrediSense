@@ -3,4 +3,5 @@
 !alembic.ini
 !alembic
 !app
+!scripts/seed_demo.py
 **/__pycache__

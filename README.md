@@ -60,6 +60,23 @@ cd frontend; npm install; npm run dev
 | `GET /stats` | analyst, admin |
 | `GET /rules`, `POST /rules/preview` | analyst, admin |
 
+## Parcours et rôles
+
+| Rôle (`app_metadata.role`) | Accès |
+|---|---|
+| `client` | dépose une demande, envoie sa fiche de paie, suit son dossier ; aucune donnée de risque |
+| `analyst` | étudie, commente, décide ; envoie les gros dossiers au comité |
+| `manager`, `admin` | en plus : décide au comité (50 000 DT et plus, ou avis contraire au moteur) et débloque |
+
+Étapes : vérification, décision, comité, approuvé ou refusé, débloqué. Le moteur recommande,
+un humain décide, chaque action est journalisée. Aller contre la recommandation exige une justification.
+
+Démo locale : `python -m scripts.dev_token client|analyst|manager`. Données fictives :
+`docker compose exec api python -m scripts.seed_demo --demo-ok`.
+
+Endpoints ajoutés : `/me`, `/dossiers`, `/dossiers/{id}`, `/dossiers/{id}/transition`,
+`/dossiers/{id}/messages`, `/network`, `/performance`, `/client/applications`.
+
 ## Fraude documentaire (fiche de paie)
 
 `POST /applications/{id}/documents` (analyst, admin) : envoi d'un PDF (champ `file`, 2 Mo et

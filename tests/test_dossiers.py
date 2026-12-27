@@ -32,6 +32,7 @@ def test_client_sees_only_own_dossier_and_no_risk_data(client):
     assert mine["stage"] == "verification"
     assert not {"decision", "risk_score", "rule_hits", "links"} & mine.keys()
     assert [e["kind"] for e in mine["events"]] == ["created"]  # analyse non visible
+    assert mine["events"][0]["created_at"].endswith("Z")  # fuseau explicite
 
     assert client.get(url, headers=_as("client", "bob")).status_code == 404
     assert client.get("/client/applications", headers=_as("client", "bob")).json() == []

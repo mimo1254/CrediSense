@@ -266,3 +266,27 @@ input::file-selector-button {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Cycle de vie */
+.neutral { background: var(--night); color: #bfe0ff; }
+.timeline { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; gap: 0.75rem; }
+.timeline li { border: 1px solid var(--line); border-radius: 14px; padding: 0.7rem 1rem; }
+.timeline li.message { background: var(--bg); border-color: var(--brand); }
+.timeline p { overflow-wrap: anywhere; white-space: pre-line; }
+.graph { width: 100%; height: auto; }
+.graph line { stroke: var(--wait-ink); stroke-width: 1.5; opacity: 0.6; }
+.graph circle { fill: var(--brand); }
+.graph a:hover circle, .graph a:focus-visible circle { fill: var(--lime); }
+.graph text { fill: var(--muted); font-size: 12px; }
+.chip { display: inline-block; margin: 0.4rem 0.4rem 0 0; padding: 0.15rem 0.7rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.88rem; text-decoration: none; }
+.kanban { display: grid; gap: 1rem; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); overflow-x: auto; padding-bottom: 0.5rem; align-items: start; }
+.kanban section { padding: 1rem; }
+.kanban ul { list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.kanban li a { display: grid; gap: 0.3rem; padding: 0.75rem 0.9rem; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); text-decoration: none; }
+.kanban li a:hover { border-color: var(--brand); }
+.kanban li a.late { border-color: var(--wait-ink); }
+.plain { text-decoration: none; }
+.plain:hover { border-color: var(--brand); }
+.block { display: block; }
+.check { display: flex; align-items: center; gap: 0.6rem; }
+.check input { width: 1.1rem; height: 1.1rem; min-height: 0; }

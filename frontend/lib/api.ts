@@ -56,6 +56,19 @@ export type DocumentCheck = {
   created_at: string;
 };
 
+export async function currentRole(): Promise<string | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const response = await fetch(`${API_URL}/me`, {
+      cache: "no-store", signal: AbortSignal.timeout(3000), headers: { Authorization: `Bearer ${token}` },
+    });
+    return response.ok ? (await response.json()).role : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function apiHealthy(): Promise<boolean> {
   try {
     return (await fetch(`${API_URL}/health`, { cache: "no-store", signal: AbortSignal.timeout(2000) })).ok;
@@ -74,6 +87,7 @@ const ERRORS: Record<string, string> = {
   "429": "Trop de requêtes. Réessayez dans une minute.",
   "503": "Service non configuré ou base indisponible.",
   down: "L'API ne répond pas.",
+  comment: "Justifiez ce choix en 10 caractères au moins.",
 };
 
 // Seuls des codes passent par l'URL : aucun texte libre n'est affiché depuis la requête.
