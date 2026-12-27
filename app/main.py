@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.applications import router as applications_router
 from app.api.applications import stats_router
+from app.api.rules import router as rules_router
 from app.api.documents import router as documents_router
 from app.auth import auth_configured
 from app.config import Settings, get_settings
@@ -91,6 +92,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(applications_router)
     app.include_router(documents_router)
     app.include_router(stats_router)
+    app.include_router(rules_router)
     return app
 
 

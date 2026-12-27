@@ -36,6 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <span className={online ? "status on" : "status"}>{online ? "API en ligne" : "API hors ligne"}</span>
                   <NavLink href="/dashboard">Tableau de bord</NavLink>
                   <NavLink href="/applications">Demandes</NavLink>
+                  <NavLink href="/rules">Règles</NavLink>
                   <Link href="/new" className="cta">Nouvelle demande</Link>
                   <form action={logout}><button>Se déconnecter</button></form>
                 </>
@@ -46,6 +47,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
         <main>{children}</main>
+        <footer className="footer">
+          <p><strong>CrediSense</strong> Projet de démonstration sur données fictives.</p>
+          {signedIn && (
+            <nav aria-label="Pied de page">
+              <Link href="/dashboard">Tableau de bord</Link>
+              <Link href="/applications">Demandes</Link>
+              <Link href="/rules">Règles</Link>
+              <Link href="/new">Nouvelle demande</Link>
+            </nav>
+          )}
+        </footer>
       </body>
     </html>
   );

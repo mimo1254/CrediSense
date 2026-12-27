@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { api, COOKIE, errorCode } from "@/lib/api";
+import { api, COOKIE, errorCode, errorMessage, type RuleHit } from "@/lib/api";
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const NUMBERS = [
@@ -56,20 +56,36 @@ export async function logout() {
   redirect("/");
 }
 
-export async function analyze(form: FormData) {
+function readApplication(form: FormData) {
   const application: Record<string, string | number> = {};
   for (const name of TEXTS) application[name] = String(form.get(name) ?? "").trim();
   for (const name of NUMBERS) {
     const raw = String(form.get(name) ?? "").trim();
     if (raw !== "") application[name] = Number(raw);
   }
-  // L'API valide tout : ici on ne fait que transmettre.
-  const response = await api("/applications/analyze", {
+  return application;
+}
+
+const postApplication = (path: string, application: Record<string, string | number>) =>
+  api(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ application }),
   });
-  if (!response.ok) redirect(`/new?error=${errorCode(response)}`);
+
+/** Règles que déclencherait le formulaire en cours ; null tant qu'il est incomplet. */
+export async function previewRules(form: FormData): Promise<RuleHit[] | null> {
+  const application = { ...readApplication(form), application_id: "APERCU", applicant_name: "Apercu" };
+  const response = await postApplication("/rules/preview", application);
+  return response.ok ? response.json() : null;
+}
+
+/** Renvoie un message d'erreur, ou redirige vers le dossier créé. */
+export async function analyze(form: FormData): Promise<string | null> {
+  const application = readApplication(form);
+  // L'API valide tout : ici on ne fait que transmettre.
+  const response = await postApplication("/applications/analyze", application);
+  if (!response.ok) return errorMessage(errorCode(response));
   redirect(`/applications/${encodeURIComponent(String(application.application_id))}`);
 }
 

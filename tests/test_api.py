@@ -268,3 +268,15 @@ def test_stats_and_list_filters(client):
     assert ids("?decision=rejected") == []
     assert client.get("/applications?q=%25", headers=_auth()).status_code == 422
     assert client.get("/stats").status_code == 401
+
+
+def test_rules_catalogue_and_preview(client):
+    rules = client.get("/rules", headers=_auth()).json()
+    assert len(rules) == 9 and all(rule["condition"] for rule in rules)
+
+    body = _payload(prior_defaults=3)
+    hits = client.post("/rules/preview", json=body, headers=_auth()).json()
+    assert "DEFAULTS_SEVERE" in {hit["id"] for hit in hits}
+    assert client.get("/stats", headers=_auth()).json()["total"] == 0  # rien d'enregistré
+    assert client.get("/rules").status_code == 401
+    assert client.post("/rules/preview", json=body).status_code == 401

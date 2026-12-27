@@ -8,7 +8,16 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const message = errorMessage((await searchParams).error);
   const supabase = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
   return (
-    <div className="stack" style={{ maxWidth: "30rem", margin: "0 auto" }}>
+    <div className="auth">
+      <section>
+        <h2>Décider vite, sans boîte noire.</h2>
+        <ul>
+          <li>Score de risque avec seuils visibles</li>
+          <li>Preuve de chaque règle déclenchée</li>
+          <li>Fiche de paie confrontée au revenu déclaré</li>
+        </ul>
+      </section>
+      <div className="stack">
       <h1>Connexion analyste</h1>
       {message && <p className="notice" role="alert">{message}</p>}
       <form action={login} className="card grid">
@@ -26,6 +35,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         )}
         <SubmitButton label="Se connecter" pending="Connexion…" />
       </form>
+      </div>
     </div>
   );
 }

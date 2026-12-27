@@ -41,6 +41,14 @@ export type Stats = {
   risk_histogram: number[];
 };
 
+export type RuleInfo = {
+  id: string;
+  title: string;
+  severity: "info" | "warn" | "knockout";
+  weight: number;
+  condition: string;
+};
+
 export type DocumentCheck = {
   declared_income: number;
   fields: { employer: string | null; gross_salary: number | null; net_salary: number | null };
