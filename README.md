@@ -77,6 +77,15 @@ Démo locale : `python -m scripts.dev_token client|analyst|manager`. Données fi
 Endpoints ajoutés : `/me`, `/dossiers`, `/dossiers/{id}`, `/dossiers/{id}/transition`,
 `/dossiers/{id}/messages`, `/network`, `/performance`, `/client/applications`.
 
+## Supabase (comptes et base)
+
+1. `.env` : `SUPABASE_URL`, `SUPABASE_ANON_KEY` (clé publique), et pour le script seulement
+   `SUPABASE_SERVICE_ROLE_KEY`.
+2. `python -m scripts.manage_users create-demo` crée trois comptes et affiche leurs mots de passe
+   une seule fois ; `set-role <e-mail> <rôle>` change un rôle.
+3. Base Postgres (facultatif) : `DATABASE_URL` avec l'URI « Session pooler ». Les migrations
+   tournent au démarrage et activent la sécurité par ligne sur chaque table.
+
 ## Fraude documentaire (fiche de paie)
 
 `POST /applications/{id}/documents` (analyst, admin) : envoi d'un PDF (champ `file`, 2 Mo et

@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     # Auth Supabase. Sans secret, les endpoints protégés répondent 503.
     supabase_jwt_secret: str | None = None
     supabase_url: str | None = None
+    supabase_service_role_key: str | None = None  # script manage_users seulement
 
     identifier_secret: str | None = None  # clé HMAC des identifiants partagés
 

@@ -5,6 +5,8 @@ services:
     build: .
     environment:
       APP_ENV: production
+      # Postgres Supabase si défini, sinon SQLite dans le volume.
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////app/db/credisense.db}
       SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
       SUPABASE_URL: ${SUPABASE_URL:-}
       IDENTIFIER_SECRET: ${IDENTIFIER_SECRET:-}

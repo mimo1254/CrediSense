@@ -10,8 +10,15 @@ from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import Session
 
 
+def normalize_url(database_url: str) -> str:
+    """Supabase fournit « postgresql:// » : préciser le pilote installé (psycopg 3)."""
+    if database_url.startswith(("postgres://", "postgresql://")):
+        return "postgresql+psycopg://" + database_url.split("://", 1)[1]
+    return database_url
+
+
 def build_engine(database_url: str) -> Engine:
-    url = make_url(database_url)
+    url = make_url(normalize_url(database_url))
     if url.get_backend_name() == "sqlite":
         if url.database:
             Path(url.database).parent.mkdir(parents=True, exist_ok=True)
