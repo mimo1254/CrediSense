@@ -13,3 +13,6 @@ joblib
 # shap : explicabilité SHAP. Nécessite OPENBLAS_NUM_THREADS=1 (fixé au démarrage,
 # cf. app/__init__.py et conftest.py). Sinon l'explicabilité bascule sur les importances.
 shap
+
+# Phase 4 — pipeline de décision (Ollama est appelé en HTTP via httpx, sans SDK)
+langgraph

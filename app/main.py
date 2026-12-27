@@ -27,7 +27,7 @@ def create_app() -> FastAPI:
         return {
             "status": "ok",
             "env": settings.app_env,
-            "llm_configured": bool(settings.openai_api_key),
+            "llm_configured": bool(settings.ollama_model),
             "auth_configured": bool(settings.supabase_jwt_secret),
         }
 

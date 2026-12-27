@@ -11,9 +11,10 @@ class Settings(BaseSettings):
     app_env: str = "development"
     log_level: str = "INFO"
 
-    # LLM optionnel : sans clé, les agents basculeront sur un repli déterministe.
-    openai_api_key: str | None = None
-    openai_model: str = "gpt-4o-mini"
+    # LLM local optionnel (Ollama) : sans modèle configuré, repli déterministe.
+    ollama_model: str | None = None
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_timeout_seconds: float = 60.0
 
     # Auth Supabase (rempli en Phase 6).
     supabase_jwt_secret: str | None = None
