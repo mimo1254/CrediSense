@@ -1,0 +1,68 @@
+// Appels à l'API, côté serveur uniquement : le token ne quitte jamais le cookie httpOnly.
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+export const API_URL = process.env.API_URL ?? "http://127.0.0.1:8000";
+export const COOKIE = "credisense_token";
+
+export type Decision = "approved" | "manual_review" | "rejected";
+
+export const LABELS: Record<Decision, string> = {
+  approved: "Approuvée",
+  manual_review: "Examen manuel",
+  rejected: "Refusée",
+};
+
+export type RuleHit = { id: string; title: string; evidence: string; severity: string };
+
+export type CreditDecision = {
+  application_id: string;
+  decision: Decision;
+  report: string;
+  reasons: string[];
+  rule_hits: RuleHit[];
+  degraded: boolean;
+  risk_assessment: { risk_score: number; model_used: string };
+};
+
+export type Summary = {
+  application_id: string;
+  decision: Decision;
+  degraded: boolean;
+  created_at: string;
+};
+
+const ERRORS: Record<string, string> = {
+  "401": "Session expirée ou identifiants refusés.",
+  "403": "Votre rôle ne donne pas accès à cette application.",
+  "404": "Demande introuvable.",
+  "409": "Déjà traité : cette demande ou ce document existe.",
+  "413": "Fichier trop volumineux (2 Mo maximum).",
+  "422": "Saisie ou fichier refusé.",
+  "429": "Trop de requêtes. Réessayez dans une minute.",
+  "503": "Service non configuré ou base indisponible.",
+  down: "L'API ne répond pas.",
+};
+
+// Seuls des codes passent par l'URL : aucun texte libre n'est affiché depuis la requête.
+export function errorMessage(code?: string): string | null {
+  return code ? (ERRORS[code] ?? "Erreur inattendue.") : null;
+}
+
+export async function api(path: string, init: RequestInit = {}): Promise<Response> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) redirect("/login");
+  try {
+    return await fetch(`${API_URL}${path}`, {
+      ...init,
+      cache: "no-store",
+      headers: { ...init.headers, Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    return new Response(null, { status: 502 });
+  }
+}
+
+export function errorCode(response: Response): string {
+  return response.status === 502 ? "down" : String(response.status);
+}
