@@ -14,6 +14,7 @@ from app.config import Settings
 from app.db.models import Base
 from app.db.session import build_engine
 from app.main import create_app
+from app.ml.model import RiskModel
 
 SECRET = "test-only-secret-" + "x" * 32
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,7 +72,10 @@ def _migrate(url):
 def client(tmp_path):
     settings = _settings(tmp_path)
     _migrate(settings.database_url)
-    with TestClient(create_app(settings)) as test_client:
+    app = create_app(settings)
+    with TestClient(app) as test_client:
+        # Indépendant du modèle entraîné présent (ou non) sur la machine.
+        app.state.model = RiskModel(model=None)
         yield test_client
 
 

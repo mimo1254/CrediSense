@@ -9,8 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.applications import router as applications_router
+from app.api.documents import router as documents_router
 from app.config import Settings, get_settings
-from app.db.models import DecisionRecord
+from app.db.models import DecisionRecord, DocumentRecord
 from app.db.session import build_engine
 from app.ml.model import RiskModel
 
@@ -69,7 +70,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         sans la table des décisions (migration non lancée), réponse 503."""
         try:
             with app.state.engine.connect() as connection:
-                connection.execute(select(DecisionRecord.__table__).limit(0))
+                for model in (DecisionRecord, DocumentRecord):
+                    connection.execute(select(model.__table__).limit(0))
             database_ready = True
         except SQLAlchemyError:
             logger.warning("Base indisponible ou migration non appliquée")
@@ -84,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     app.include_router(applications_router)
+    app.include_router(documents_router)
     return app
 
 

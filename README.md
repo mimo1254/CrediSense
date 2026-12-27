@@ -28,6 +28,21 @@ Préparer la base puis démarrer (en local seulement) :
 | `GET /applications/{id}` | analyst, admin |
 | `GET /applications` | analyst, admin |
 
+## Fraude documentaire (fiche de paie)
+
+`POST /applications/{id}/documents` (analyst, admin) : envoi d'un PDF (champ `file`, 2 Mo et
+5 pages au maximum). Lignes lues : `Employeur :`, `Salaire brut`, `Net à payer`.
+
+| Signal | Effet |
+|---|---|
+| Revenu déclaré > net + 10 % | examen manuel |
+| Net supérieur au brut | examen manuel |
+| Même fichier sur une autre demande | examen manuel |
+| Logiciel d'édition dans les métadonnées, montant illisible | indice seulement |
+
+Jamais de refus automatique. Le fichier n'est pas conservé. Limites : pas de PDF scanné
+(pas d'OCR), formats non prévus illisibles, un faux bien fait n'est pas détecté.
+
 ## Sécurité
 
 En place : JWT vérifié (HS256, expiration, audience, émetteur si `SUPABASE_URL`), rôle lu

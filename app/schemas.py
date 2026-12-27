@@ -123,6 +123,21 @@ class FusionResult(BaseModel):
     explanation: str = Field(description="Décomposition lisible de la fusion")
 
 
+class PayslipFields(BaseModel):
+    """Champs lus sur la fiche de paie (le nom du salarié n'est pas conservé)."""
+
+    employer: str | None = None
+    gross_salary: float | None = None
+    net_salary: float | None = None
+
+
+class DocumentReport(BaseModel):
+    application_id: str
+    fields: PayslipFields
+    signals: list[RuleHit]
+    decision: DecisionType = Field(description="Décision après prise en compte du document")
+
+
 class AnalyzeApplicationRequest(BaseModel):
     application: LoanApplication
 

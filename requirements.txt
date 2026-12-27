@@ -21,3 +21,7 @@ langgraph
 sqlalchemy
 alembic
 pyjwt
+
+# Fraude documentaire
+pypdf
+python-multipart
