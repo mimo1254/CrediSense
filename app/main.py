@@ -1,29 +1,67 @@
 import logging
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app.config import get_settings
+from app.api.applications import router as applications_router
+from app.config import Settings, get_settings
+from app.db.session import build_engine
+from app.ml.model import RiskModel
+
+MAX_BODY_BYTES = 64 * 1024
 
 
-def create_app() -> FastAPI:
-    settings = get_settings()
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
     logging.basicConfig(level=settings.log_level)
 
-    app = FastAPI(title="CrediSense API")
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.engine = build_engine(settings.database_url)
+        app.state.model = RiskModel.load()  # une seule fois, au démarrage
+        yield
+        app.state.engine.dispose()
+
+    # La documentation interactive est désactivée en production.
+    production = settings.app_env == "production"
+    app = FastAPI(
+        title="CrediSense API",
+        lifespan=lifespan,
+        max_body_size=MAX_BODY_BYTES,
+        docs_url=None if production else "/docs",
+        redoc_url=None,
+        openapi_url=None if production else "/openapi.json",
+    )
+    app.state.settings = settings
 
     origins = [o.strip() for o in settings.cors_allowed_origins.split(",") if o.strip()]
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
     )
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Cache-Control"] = "no-store"  # données financières
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        # Ne pas renvoyer les valeurs reçues (données personnelles, NaN non sérialisable).
+        errors = [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]
+        return JSONResponse(status_code=422, content={"detail": errors})
 
     @app.get("/health")
     def health() -> dict:
         """Sonde de disponibilité. Reste publique et répond toujours, même sans
-        clé API ni auth configurées (principe de dégradation gracieuse)."""
+        LLM ni auth configurés (principe de dégradation gracieuse)."""
         return {
             "status": "ok",
             "env": settings.app_env,
@@ -31,6 +69,7 @@ def create_app() -> FastAPI:
             "auth_configured": bool(settings.supabase_jwt_secret),
         }
 
+    app.include_router(applications_router)
     return app
 
 

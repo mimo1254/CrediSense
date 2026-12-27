@@ -6,7 +6,11 @@ vérité des entrées/sorties. On les définit AVANT toute logique (contrats d'a
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+# Identifiant sûr pour une URL et un journal (pas d'espace ni de retour ligne).
+APPLICATION_ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
+MAX_AMOUNT = 1e9
 
 # --- Énumérations métier ---------------------------------------------------------------
 LoanPurpose = Literal["auto", "immobilier", "personnel", "professionnel", "etudes", "autre"]
@@ -21,24 +25,30 @@ Severity = Literal["info", "warn", "knockout"]
 class LoanApplication(BaseModel):
     """Demande de prêt déposée par un client."""
 
-    application_id: str
-    applicant_name: str
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    application_id: str = Field(pattern=APPLICATION_ID_PATTERN)
+    applicant_name: str = Field(min_length=1, max_length=120)
     applicant_age: int = Field(ge=18, le=100)
 
-    monthly_income: float = Field(gt=0, description="Revenu net mensuel déclaré (DT)")
-    requested_amount: float = Field(gt=0, description="Montant demandé (DT)")
+    monthly_income: float = Field(ge=1, le=MAX_AMOUNT, description="Revenu net mensuel déclaré (DT)")
+    requested_amount: float = Field(gt=0, le=MAX_AMOUNT, description="Montant demandé (DT)")
     term_months: int = Field(ge=1, le=480, description="Durée de remboursement (mois)")
 
     loan_purpose: LoanPurpose
     employment_status: EmploymentStatus
-    months_employed: int = Field(ge=0, default=0, description="Ancienneté dans l'emploi (mois)")
+    months_employed: int = Field(
+        ge=0, le=1200, default=0, description="Ancienneté dans l'emploi (mois)"
+    )
 
     existing_monthly_debt: float = Field(
-        ge=0, default=0.0, description="Mensualités de crédits en cours (DT)"
+        ge=0, le=MAX_AMOUNT, default=0.0, description="Mensualités de crédits en cours (DT)"
     )
-    open_credit_lines: int = Field(ge=0, default=0, description="Nombre de crédits ouverts")
-    prior_defaults: int = Field(ge=0, default=0, description="Incidents de paiement passés")
-    savings_balance: float = Field(ge=0, default=0.0, description="Épargne disponible (DT)")
+    open_credit_lines: int = Field(ge=0, le=100, default=0, description="Nombre de crédits ouverts")
+    prior_defaults: int = Field(ge=0, le=100, default=0, description="Incidents de paiement passés")
+    savings_balance: float = Field(
+        ge=0, le=MAX_AMOUNT, default=0.0, description="Épargne disponible (DT)"
+    )
 
     application_date: date | None = None
 

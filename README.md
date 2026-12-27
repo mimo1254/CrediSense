@@ -12,6 +12,32 @@ déterministe (fonctionne sans clé API).
 `report`. La décision est déterministe. Un LLM local (Ollama, optionnel) rédige seulement
 le rapport ; sinon un texte déterministe est renvoyé avec `degraded: true`.
 
+## API
+
+Préparer la base puis démarrer (en local seulement) :
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1
+```
+
+| Endpoint | Accès |
+|---|---|
+| `GET /health` | public |
+| `POST /applications/analyze` | analyst, admin |
+| `GET /applications/{id}` | analyst, admin |
+| `GET /applications` | analyst, admin |
+
+## Sécurité
+
+En place : JWT vérifié (HS256, expiration, audience, émetteur si `SUPABASE_URL`), rôle lu
+dans `app_metadata` et refusé par défaut, entrées bornées, corps limité à 64 Ko, erreurs 422
+sans les valeurs reçues, documentation coupée si `APP_ENV=production`.
+
+Pas encore en place : limitation de débit, HTTPS (à fournir par le proxy), chiffrement de la
+base SQLite, tokens asymétriques (JWKS), audit des dépendances. Ne pas utiliser de données
+réelles.
+
 ## Lancer les tests
 
 ```powershell

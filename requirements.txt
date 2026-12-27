@@ -1,5 +1,5 @@
 # Phase 0 — socle API + tests.
-fastapi
+fastapi>=0.166  # max_body_size
 uvicorn[standard]
 pydantic
 pydantic-settings
@@ -16,3 +16,8 @@ shap
 
 # Phase 4 — pipeline de décision (Ollama est appelé en HTTP via httpx, sans SDK)
 langgraph
+
+# Phase 5 — persistance et authentification
+sqlalchemy
+alembic
+pyjwt

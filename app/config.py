@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_timeout_seconds: float = 60.0
 
-    # Auth Supabase (rempli en Phase 6).
+    database_url: str = "sqlite:///data/credisense.db"
+
+    # Auth Supabase. Sans secret, les endpoints protégés répondent 503.
     supabase_jwt_secret: str | None = None
     supabase_url: str | None = None
 
