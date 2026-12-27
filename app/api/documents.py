@@ -13,7 +13,7 @@ from app.auth import AnalystDep, limit_writes, require_analyst
 from app.db.models import DecisionRecord, DocumentRecord
 from app.documents.checks import check_document
 from app.documents.extract import MAX_PDF_BYTES, InvalidDocument, parse_payslip, read_pdf
-from app.schemas import DocumentReport, RuleHit
+from app.schemas import DocumentCheck, DocumentReport, RuleHit
 
 logger = logging.getLogger(__name__)
 
@@ -93,3 +93,24 @@ def check_payslip(
     return DocumentReport(
         application_id=application_id, fields=fields, signals=signals, decision=decision
     )
+
+
+@router.get("/{application_id}/documents")
+def list_checks(application_id: ApplicationId, session: SessionDep) -> list[DocumentCheck]:
+    record = _find(session, application_id)
+    if record is None:
+        raise HTTPException(404, "Demande introuvable")
+    query = (
+        select(DocumentRecord)
+        .where(DocumentRecord.application_id == application_id)
+        .order_by(DocumentRecord.id.desc())
+    )
+    return [
+        DocumentCheck(
+            declared_income=record.application["monthly_income"],
+            fields=d.fields,
+            signals=d.signals,
+            created_at=d.created_at,
+        )
+        for d in session.scalars(query)
+    ]

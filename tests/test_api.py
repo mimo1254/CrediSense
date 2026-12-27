@@ -247,3 +247,24 @@ def test_asymmetric_tokens_use_project_keys(tmp_path, monkeypatch, signed_by_pro
     with TestClient(create_app(settings)) as c:
         assert c.get("/applications", headers=_auth(token)).status_code == expected
         assert c.get("/applications", headers=_auth(_token())).status_code == 401
+
+
+def test_stats_and_list_filters(client):
+    empty = client.get("/stats", headers=_auth()).json()
+    assert (empty["total"], empty["average_risk"]) == (0, 0.0)
+    for application_id in ("AB_1", "ABX1"):
+        body = _payload(application_id=application_id)
+        client.post("/applications/analyze", json=body, headers=_auth())
+
+    stats = client.get("/stats", headers=_auth()).json()
+    assert stats["total"] == 2 == sum(stats["risk_histogram"])
+    assert sum(stats["by_decision"].values()) == 2
+
+    def ids(query):
+        rows = client.get(f"/applications{query}", headers=_auth()).json()
+        return [row["application_id"] for row in rows]
+
+    assert ids("?q=B_") == ["AB_1"]  # "_" est pris au pied de la lettre
+    assert ids("?decision=rejected") == []
+    assert client.get("/applications?q=%25", headers=_auth()).status_code == 422
+    assert client.get("/stats").status_code == 401

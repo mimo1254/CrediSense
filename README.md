@@ -55,7 +55,9 @@ cd frontend; npm install; npm run dev
 | `GET /health` | public |
 | `POST /applications/analyze` | analyst, admin |
 | `GET /applications/{id}` | analyst, admin |
-| `GET /applications` | analyst, admin |
+| `GET /applications` (filtres `decision`, `q`) | analyst, admin |
+| `GET /applications/{id}/documents` | analyst, admin |
+| `GET /stats` | analyst, admin |
 
 ## Fraude documentaire (fiche de paie)
 

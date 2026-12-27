@@ -48,7 +48,7 @@ export async function login(form: FormData) {
     store.delete(COOKIE);
     redirect(`/login?error=${errorCode(check)}`);
   }
-  redirect("/applications");
+  redirect("/dashboard");
 }
 
 export async function logout() {

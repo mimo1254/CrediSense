@@ -22,6 +22,7 @@ export type CreditDecision = {
   reasons: string[];
   rule_hits: RuleHit[];
   degraded: boolean;
+  confidence: number;
   risk_assessment: { risk_score: number; model_used: string };
 };
 
@@ -29,8 +30,31 @@ export type Summary = {
   application_id: string;
   decision: Decision;
   degraded: boolean;
+  risk_score: number;
   created_at: string;
 };
+
+export type Stats = {
+  total: number;
+  by_decision: Record<Decision, number>;
+  average_risk: number;
+  risk_histogram: number[];
+};
+
+export type DocumentCheck = {
+  declared_income: number;
+  fields: { employer: string | null; gross_salary: number | null; net_salary: number | null };
+  signals: RuleHit[];
+  created_at: string;
+};
+
+export async function apiHealthy(): Promise<boolean> {
+  try {
+    return (await fetch(`${API_URL}/health`, { cache: "no-store", signal: AbortSignal.timeout(2000) })).ok;
+  } catch {
+    return false;
+  }
+}
 
 const ERRORS: Record<string, string> = {
   "401": "Session expirée ou identifiants refusés.",

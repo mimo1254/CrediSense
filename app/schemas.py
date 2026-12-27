@@ -3,7 +3,7 @@
 Tout le système (ML, règles, agents, API) échange ces objets : ils sont la source de
 vérité des entrées/sorties. On les définit AVANT toute logique (contrats d'abord).
 """
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -136,6 +136,15 @@ class DocumentReport(BaseModel):
     fields: PayslipFields
     signals: list[RuleHit]
     decision: DecisionType = Field(description="Décision après prise en compte du document")
+
+
+class DocumentCheck(BaseModel):
+    """Contrôle déjà effectué sur un dossier."""
+
+    declared_income: float
+    fields: PayslipFields
+    signals: list[RuleHit]
+    created_at: datetime
 
 
 class AnalyzeApplicationRequest(BaseModel):

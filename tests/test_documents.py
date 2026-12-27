@@ -143,3 +143,13 @@ def test_upload_larger_than_json_limit_is_accepted(client):  # noqa: F811
     _analyze(client)
     data = payslip() + b"\n%" + b"a" * 200_000
     assert _send(client, data).status_code == 201
+
+
+def test_list_checks(client):  # noqa: F811
+    _analyze(client)
+    assert client.get(URL, headers=_auth()).json() == []
+    _send(client, payslip(net="2 800,00"))
+    (check,) = client.get(URL, headers=_auth()).json()
+    assert (check["declared_income"], check["fields"]["net_salary"]) == (5000, 2800)
+    assert client.get("/applications/NOPE/documents", headers=_auth()).status_code == 404
+    assert client.get(URL).status_code == 401

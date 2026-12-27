@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, get_args
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 # La dépendance au niveau du routeur protège aussi les futurs endpoints ajoutés ici.
 router = APIRouter(prefix="/applications", dependencies=[Depends(require_analyst)])
 
+stats_router = APIRouter(dependencies=[Depends(require_analyst)])
+
 SessionDep = Annotated[Session, Depends(get_session)]
 ApplicationId = Annotated[str, Path(pattern=APPLICATION_ID_PATTERN)]
 
@@ -34,12 +36,20 @@ ApplicationId = Annotated[str, Path(pattern=APPLICATION_ID_PATTERN)]
 class DecisionSummary(BaseModel):
     """Ligne de liste : aucune donnée personnelle ou financière."""
 
-    model_config = ConfigDict(from_attributes=True)
-
     application_id: str
     decision: DecisionType
     degraded: bool
+    risk_score: float
     created_at: datetime
+
+
+class Stats(BaseModel):
+    """Agrégats sans donnée personnelle."""
+
+    total: int
+    by_decision: dict[DecisionType, int]
+    average_risk: float
+    risk_histogram: list[int] = Field(description="10 tranches de 0 à 100 %")
 
 
 def _find(session: Session, application_id: str) -> DecisionRecord | None:
@@ -93,6 +103,41 @@ def list_decisions(
     session: SessionDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
+    decision: DecisionType | None = None,
+    q: Annotated[str | None, Query(pattern=APPLICATION_ID_PATTERN)] = None,
 ) -> list[DecisionSummary]:
     query = select(DecisionRecord).order_by(DecisionRecord.id.desc()).limit(limit).offset(offset)
-    return [DecisionSummary.model_validate(r) for r in session.scalars(query)]
+    if decision:
+        query = query.where(DecisionRecord.decision == decision)
+    if q:
+        query = query.where(DecisionRecord.application_id.contains(q, autoescape=True))
+    return [
+        DecisionSummary(
+            application_id=r.application_id,
+            decision=r.decision,
+            degraded=r.degraded,
+            risk_score=r.result["risk_assessment"]["risk_score"],
+            created_at=r.created_at,
+        )
+        for r in session.scalars(query)
+    ]
+
+
+@stats_router.get("/stats")
+def stats(session: SessionDep) -> Stats:
+    # shortcut: agrégation en Python sur toute la table ; passer en SQL au-delà
+    # de quelques milliers de dossiers.
+    risk = DecisionRecord.result["risk_assessment"]["risk_score"].as_float()
+    rows = session.execute(select(DecisionRecord.decision, risk)).all()
+    by_decision = dict.fromkeys(get_args(DecisionType), 0)
+    histogram = [0] * 10
+    for decision, score in rows:
+        by_decision[decision] += 1
+        histogram[min(int(score * 10), 9)] += 1
+    average = sum(score for _, score in rows) / len(rows) if rows else 0.0
+    return Stats(
+        total=len(rows),
+        by_decision=by_decision,
+        average_risk=average,
+        risk_histogram=histogram,
+    )

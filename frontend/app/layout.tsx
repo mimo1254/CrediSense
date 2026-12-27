@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import Link from "next/link";
+import { NavLink } from "@/components/nav-link";
 import { cookies } from "next/headers";
 import { logout } from "./actions";
-import { COOKIE } from "@/lib/api";
+import { apiHealthy, COOKIE } from "@/lib/api";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display" });
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const signedIn = (await cookies()).has(COOKIE);
+  const online = signedIn && (await apiHealthy());
   return (
     <html lang="fr" className={`${display.variable} ${body.variable}`}>
       <body>
@@ -31,7 +33,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <nav aria-label="Principale">
               {signedIn ? (
                 <>
-                  <Link href="/applications">Demandes</Link>
+                  <span className={online ? "status on" : "status"}>{online ? "API en ligne" : "API hors ligne"}</span>
+                  <NavLink href="/dashboard">Tableau de bord</NavLink>
+                  <NavLink href="/applications">Demandes</NavLink>
                   <Link href="/new" className="cta">Nouvelle demande</Link>
                   <form action={logout}><button>Se déconnecter</button></form>
                 </>
