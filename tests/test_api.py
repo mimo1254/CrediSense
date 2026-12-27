@@ -157,7 +157,9 @@ def test_wrong_issuer_is_rejected(tmp_path):
 
 @pytest.mark.parametrize("secret", [None, "court"])
 def test_missing_or_weak_secret_closes_the_api(tmp_path, secret):
-    with TestClient(create_app(_settings(tmp_path, supabase_jwt_secret=secret))) as c:
+    settings = _settings(tmp_path, supabase_jwt_secret=secret)
+    _migrate(settings.database_url)
+    with TestClient(create_app(settings)) as c:
         assert c.get("/applications", headers=_auth()).status_code == 503
         assert c.get("/health").status_code == 200
 

@@ -1,15 +1,20 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.applications import router as applications_router
 from app.config import Settings, get_settings
+from app.db.models import DecisionRecord
 from app.db.session import build_engine
 from app.ml.model import RiskModel
+
+logger = logging.getLogger(__name__)
 
 MAX_BODY_BYTES = 64 * 1024
 
@@ -59,12 +64,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(status_code=422, content={"detail": errors})
 
     @app.get("/health")
-    def health() -> dict:
-        """Sonde de disponibilité. Reste publique et répond toujours, même sans
-        LLM ni auth configurés (principe de dégradation gracieuse)."""
+    def health(response: Response) -> dict:
+        """Sonde de disponibilité, publique. LLM et auth sont optionnels, la base non :
+        sans la table des décisions (migration non lancée), réponse 503."""
+        try:
+            with app.state.engine.connect() as connection:
+                connection.execute(select(DecisionRecord.__table__).limit(0))
+            database_ready = True
+        except SQLAlchemyError:
+            logger.warning("Base indisponible ou migration non appliquée")
+            database_ready = False
+            response.status_code = 503
         return {
-            "status": "ok",
+            "status": "ok" if database_ready else "degraded",
             "env": settings.app_env,
+            "database_ready": database_ready,
             "llm_configured": bool(settings.ollama_model),
             "auth_configured": bool(settings.supabase_jwt_secret),
         }
