@@ -11,10 +11,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api.applications import router as applications_router
 from app.api.applications import stats_router
 from app.api.rules import router as rules_router
+from app.api.client import router as client_router
 from app.api.documents import router as documents_router
+from app.api.dossiers import me_router
+from app.api.dossiers import router as dossiers_router
 from app.auth import auth_configured
 from app.config import Settings, get_settings
-from app.db.models import DecisionRecord, DocumentRecord
+from app.db.models import DecisionRecord, DocumentRecord, EventRecord, IdentifierRecord
 from app.db.session import build_engine
 from app.ml.model import RiskModel
 
@@ -74,7 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         sans la table des décisions (migration non lancée), réponse 503."""
         try:
             with app.state.engine.connect() as connection:
-                for model in (DecisionRecord, DocumentRecord):
+                for model in (DecisionRecord, DocumentRecord, EventRecord, IdentifierRecord):
                     connection.execute(select(model.__table__).limit(0))
             database_ready = True
         except SQLAlchemyError:
@@ -93,6 +96,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(documents_router)
     app.include_router(stats_router)
     app.include_router(rules_router)
+    app.include_router(me_router)
+    app.include_router(dossiers_router)
+    app.include_router(client_router)
     return app
 
 

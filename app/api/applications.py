@@ -11,14 +11,15 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.agents.graph import analyze_application
 from app.auth import AnalystDep, limit_writes, require_analyst
 from app.db.models import DecisionRecord
 from app.db.session import get_session
+from app.dossiers.service import create_dossier
 from app.schemas import (
     APPLICATION_ID_PATTERN,
     AnalyzeApplicationRequest,
     AnalyzeApplicationResponse,
+    CreditDecision,
     DecisionType,
 )
 
@@ -69,19 +70,11 @@ def analyze(
     if _find(session, application.application_id):
         raise duplicate
 
-    decision = analyze_application(
-        application, model=request.app.state.model, settings=request.app.state.settings
+    record = create_dossier(
+        session, application, model=request.app.state.model,
+        settings=request.app.state.settings, actor=user.sub, role=user.role,
     )
-    session.add(
-        DecisionRecord(
-            application_id=application.application_id,
-            created_by=user.sub,
-            decision=decision.decision,
-            degraded=decision.degraded,
-            application=application.model_dump(mode="json"),
-            result=decision.model_dump(mode="json"),
-        )
-    )
+    decision = CreditDecision.model_validate(record.result)
     try:
         session.commit()
     except IntegrityError:  # deux requêtes simultanées avec le même identifiant

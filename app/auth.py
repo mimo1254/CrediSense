@@ -17,7 +17,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config import Settings
 
-ALLOWED_ROLES = frozenset({"analyst", "admin"})
+STAFF_ROLES = frozenset({"analyst", "manager", "admin"})
+CLIENT_ROLES = frozenset({"client"})
+ALL_ROLES = STAFF_ROLES | CLIENT_ROLES
 ASYMMETRIC_ALGORITHMS = ("ES256", "RS256")
 MIN_SECRET_LENGTH = 32
 
@@ -66,7 +68,7 @@ def _decode(token: str, settings: Settings) -> dict:
     )
 
 
-def require_analyst(
+def require_user(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> User:
@@ -82,15 +84,32 @@ def require_analyst(
 
     metadata = claims.get("app_metadata")
     role = metadata.get("role") if isinstance(metadata, dict) else None
-    if not isinstance(role, str) or role not in ALLOWED_ROLES:
+    if not isinstance(role, str) or role not in ALL_ROLES:
         raise HTTPException(403, "Accès refusé")
     return User(sub=str(claims["sub"])[:128], role=role)
 
 
+UserDep = Annotated[User, Depends(require_user)]
+
+
+def require_analyst(user: UserDep) -> User:
+    """Personnel : analyste, responsable ou administrateur."""
+    if user.role not in STAFF_ROLES:
+        raise HTTPException(403, "Accès refusé")
+    return user
+
+
+def require_client(user: UserDep) -> User:
+    if user.role not in CLIENT_ROLES:
+        raise HTTPException(403, "Accès refusé")
+    return user
+
+
 AnalystDep = Annotated[User, Depends(require_analyst)]
+ClientDep = Annotated[User, Depends(require_client)]
 
 
-def limit_writes(request: Request, user: AnalystDep) -> None:
+def limit_writes(request: Request, user: UserDep) -> None:
     """Fenêtre glissante d'une minute par utilisateur.
 
     shortcut: compteur en mémoire, valable pour un seul processus ; passer à Redis

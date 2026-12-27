@@ -7,11 +7,13 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.api.applications import ApplicationId, SessionDep, _find
 from app.auth import AnalystDep, limit_writes, require_analyst
 from app.db.models import DecisionRecord, DocumentRecord
 from app.documents.checks import check_document
+from app.dossiers.service import log
 from app.documents.extract import MAX_PDF_BYTES, InvalidDocument, parse_payslip, read_pdf
 from app.schemas import DocumentCheck, DocumentReport, RuleHit
 
@@ -42,22 +44,11 @@ def _escalate(record: DecisionRecord, signals: list[RuleHit]) -> None:
     record.result = result  # nouvel objet : SQLAlchemy détecte le changement
 
 
-@router.post(
-    "/{application_id}/documents",
-    status_code=201,
-    max_body_size=MAX_UPLOAD_BODY,
-    dependencies=[Depends(limit_writes)],
-)
-def check_payslip(
-    application_id: ApplicationId,
-    file: UploadFile,
-    session: SessionDep,
-    user: AnalystDep,
+def store_payslip(
+    session: Session, record: DecisionRecord, file: UploadFile, actor: str, role: str
 ) -> DocumentReport:
-    record = _find(session, application_id)
-    if record is None:
-        raise HTTPException(404, "Demande introuvable")
-
+    """Contrôle et enregistre une fiche de paie (personnel ou client propriétaire)."""
+    application_id = record.application_id
     data = file.file.read(MAX_PDF_BYTES + 1)
     try:
         text, tools = read_pdf(data)
@@ -78,21 +69,40 @@ def check_payslip(
         DocumentRecord(
             application_id=application_id,
             sha256=digest,
-            created_by=user.sub,
+            created_by=actor,
             fields=fields.model_dump(),
             signals=[s.model_dump() for s in signals],
         )
     )
     _escalate(record, signals)
+    log(session, application_id, actor, role, "document", "Fiche de paie déposée", visible=True)
     decision = record.decision
     try:
         session.commit()
     except IntegrityError:
         raise duplicate from None
-    logger.info("Document contrôlé pour %s par %s", application_id, user.sub)
+    logger.info("Document contrôlé pour %s par %s", application_id, actor)
     return DocumentReport(
         application_id=application_id, fields=fields, signals=signals, decision=decision
     )
+
+
+@router.post(
+    "/{application_id}/documents",
+    status_code=201,
+    max_body_size=MAX_UPLOAD_BODY,
+    dependencies=[Depends(limit_writes)],
+)
+def check_payslip(
+    application_id: ApplicationId,
+    file: UploadFile,
+    session: SessionDep,
+    user: AnalystDep,
+) -> DocumentReport:
+    record = _find(session, application_id)
+    if record is None:
+        raise HTTPException(404, "Demande introuvable")
+    return store_payslip(session, record, file, user.sub, user.role)
 
 
 @router.get("/{application_id}/documents")

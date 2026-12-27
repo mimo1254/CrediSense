@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str | None = None
     supabase_url: str | None = None
 
+    identifier_secret: str | None = None  # clé HMAC des identifiants partagés
+
     rate_limit_per_minute: int = 30  # écritures par utilisateur
 
     cors_allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
