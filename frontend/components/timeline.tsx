@@ -8,7 +8,7 @@ export function Timeline({ events, staff }: { events: DossierEvent[]; staff?: bo
   return (
     <ol className="timeline">
       {events.map((e, i) => (
-        <li key={i} className={e.kind === "message" ? "message" : undefined}>
+        <li key={i} className={e.kind === "message" || e.kind === "questions" ? "message" : undefined}>
           <p>{e.text}</p>
           <span className="muted small">
             {AUTHORS[e.role] ?? e.role}, {when(e.created_at)}

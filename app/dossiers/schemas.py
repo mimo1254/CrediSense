@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.agents.findings import Investigation
 from app.schemas import CreditDecision, DecisionType, EmploymentStatus, LoanPurpose
@@ -50,6 +50,15 @@ class TransitionRequest(BaseModel):
 class MessageRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
     visible_to_client: bool = True
+
+
+Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
+
+
+class QuestionsRequest(BaseModel):
+    """Questions relues par l'analyste : elles sont montrées telles quelles au demandeur."""
+
+    questions: list[Question] = Field(min_length=1, max_length=5)
 
 
 class ClientMessage(BaseModel):
@@ -132,6 +141,7 @@ class ClientDossier(BaseModel):
     documents: int
     created_at: datetime
     events: list[Event]
+    awaiting_reply: bool
 
 
 class Network(BaseModel):

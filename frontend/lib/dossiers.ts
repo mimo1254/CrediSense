@@ -39,7 +39,7 @@ export type Card = {
 export type Investigation = {
   created_at: string; mode: "llm" | "rules"; ambiguous: boolean;
   steps: { tool: string; reason: string; chosen_by: "llm" | "rules" }[];
-  findings: { tool: string; title: string; evidence: string; attention: boolean }[];
+  findings: { tool: string; title: string; evidence: string; attention: boolean; question: string }[];
   summary: string; questions: string[];
 };
 export type Dossier = {
@@ -52,7 +52,7 @@ export type Dossier = {
 };
 export type ClientDossier = {
   application_id: string; requested_amount: number; term_months: number; stage: Stage;
-  documents: number; created_at: string; events: DossierEvent[];
+  documents: number; created_at: string; events: DossierEvent[]; awaiting_reply: boolean;
 };
 export type Network = { groups: { kind: string; applications: string[] }[] };
 export type Performance = {

@@ -15,7 +15,7 @@ const SENT: Record<string, string> = { sent: "envoyé", simulated: "simulé (auc
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; signals?: string; tab?: string }>;
+  searchParams: Promise<{ error?: string; signals?: string; tab?: string; sent?: string }>;
 };
 
 const money = (n: number | null) => (n === null ? "non lu" : `${n.toLocaleString("fr-FR")} DT`);
@@ -23,7 +23,7 @@ const money = (n: number | null) => (n === null ? "non lu" : `${n.toLocaleString
 export default async function Detail({ params, searchParams }: Props) {
   const { id } = await params;
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) notFound();
-  const { error, signals, tab: asked } = await searchParams;
+  const { error, signals, sent, tab: asked } = await searchParams;
   const tab = TABS.find(([key]) => key === asked)?.[0] ?? "decision";
   const [response, checksResponse] = await Promise.all([
     api(`/dossiers/${id}`),
@@ -131,7 +131,7 @@ export default async function Detail({ params, searchParams }: Props) {
       </>}
 
       {tab === "enquete" && (
-        <InvestigationPanel id={id} result={dossier.investigation}
+        <InvestigationPanel id={id} result={dossier.investigation} sent={sent === "1"}
           closed={dossier.stage === "rejected" || dossier.stage === "disbursed"} />
       )}
 

@@ -16,6 +16,7 @@ from app.dossiers.schemas import (
     MessageRequest,
     Network,
     Performance,
+    QuestionsRequest,
     TransitionRequest,
 )
 
@@ -109,12 +110,33 @@ def post_message(
     notifications.deliver(session, request.app.state.settings)
 
 
+@router.post(
+    "/dossiers/{application_id}/questions", status_code=204, dependencies=[Depends(limit_writes)]
+)
+def send_questions(
+    application_id: ApplicationId, payload: QuestionsRequest, session: SessionDep,
+    user: AnalystDep, request: Request,
+) -> None:
+    record = _record(session, application_id)
+    if record.stage in service.CLOSED_STAGES:
+        raise HTTPException(409, "Dossier clos")
+    numbered = "\n".join(f"{i}. {q}" for i, q in enumerate(payload.questions, 1))
+    service.log(session, application_id, user.sub, user.role, "questions",
+                f"Questions sur votre demande :\n{numbered}", visible=True)
+    notifications.queue(
+        session, record, f"Des questions sur votre demande {application_id}",
+        "Des questions attendent votre réponse dans votre espace.\n\nCrediSense (démonstration)",
+    )
+    session.commit()
+    notifications.deliver(session, request.app.state.settings)
+
+
 @router.post("/dossiers/{application_id}/investigation", dependencies=[Depends(limit_writes)])
 def run_investigation(
     application_id: ApplicationId, session: SessionDep, user: AnalystDep, request: Request
 ) -> Investigation:
     record = _record(session, application_id)
-    if record.stage in ("rejected", "disbursed"):
+    if record.stage in service.CLOSED_STAGES:
         raise HTTPException(409, "Dossier clos")
     result = investigation.run(session, record, request.app.state.settings)
     record.investigation = result.model_dump()

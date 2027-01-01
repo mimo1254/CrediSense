@@ -148,6 +148,14 @@ export async function clientMessage(applicationId: string, form: FormData) {
   redirect(`/espace/${applicationId}?${response.ok ? "sent=1" : `error=${errorCode(response)}`}`);
 }
 
+export async function sendQuestions(applicationId: string, form: FormData) {
+  if (!ID.test(applicationId)) redirect("/applications");
+  const questions = String(form.get("questions") ?? "").split("\n").map((q) => q.trim()).filter(Boolean);
+  const response = await json(`/dossiers/${applicationId}/questions`, { questions });
+  const code = response.status === 422 ? "questions" : errorCode(response);
+  redirect(`/applications/${applicationId}?tab=enquete&${response.ok ? "sent=1" : `error=${code}`}`);
+}
+
 export type PolicyState = { error?: string | null; saved?: boolean; backtest?: Backtest };
 
 /** Essaie ou enregistre les réglages. Le rôle est contrôlé par l'API. */

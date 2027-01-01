@@ -97,6 +97,7 @@ const ERRORS: Record<string, string> = {
   "503": "Service non configuré ou base indisponible.",
   down: "L'API ne répond pas.",
   comment: "Justifiez ce choix en 10 caractères au moins.",
+  questions: "Envoyez 1 à 5 questions, de 5 à 300 caractères chacune.",
 };
 
 // Seuls des codes passent par l'URL : aucun texte libre n'est affiché depuis la requête.

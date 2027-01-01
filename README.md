@@ -71,11 +71,14 @@ cd frontend; npm install; npm run dev
 Étapes : vérification, décision, comité, approuvé ou refusé, débloqué. Le moteur recommande,
 un humain décide, chaque action est journalisée. Aller contre la recommandation exige une justification.
 
+Questions au demandeur : depuis l'onglet Enquête, l'analyste relit et envoie 1 à 5 questions. Le demandeur les voit dans son espace, reçoit un e-mail sans leur contenu et répond par un message.
+
 Démo locale : `python -m scripts.dev_token client|analyst|manager`. Données fictives :
 `docker compose exec api python -m scripts.seed_demo --demo-ok`.
 
 Endpoints ajoutés : `/me`, `/dossiers`, `/dossiers/{id}`, `/dossiers/{id}/transition`,
-`/dossiers/{id}/messages`, `/network`, `/performance`, `/client/applications`.
+`/dossiers/{id}/messages`, `/dossiers/{id}/investigation`,
+`/dossiers/{id}/questions`, `/network`, `/performance`, `/client/applications`.
 
 ## Supabase (comptes et base)
 

@@ -92,3 +92,40 @@ def test_network_links_shared_phone_and_performance(client):
     assert {c["links"] for c in cards} == {1}
     performance = client.get("/performance", headers=_as("manager")).json()
     assert performance["stages"][0]["count"] == 2 and performance["agreement_rate"] is None
+
+
+def _ask(client, application_id, questions, role="analyst"):
+    return client.post(f"/dossiers/{application_id}/questions", json={"questions": questions},
+                       headers=_as(role, "staff-1"))
+
+
+def _view(client, application_id, sub="alice"):
+    return client.get(f"/client/applications/{application_id}", headers=_as("client", sub)).json()
+
+
+def test_questions_reach_the_client_until_answered(client):
+    application_id = _submit(client)
+    assert _view(client, application_id)["awaiting_reply"] is False
+
+    sent = _ask(client, application_id, ["Avez-vous d'autres revenus ?", "Depuis quand ?"])
+    assert sent.status_code == 204, sent.text
+    view = _view(client, application_id)
+    assert view["awaiting_reply"] is True
+    assert view["events"][-1]["kind"] == "questions"
+    assert "1. Avez-vous d'autres revenus ?\n2. Depuis quand ?" in view["events"][-1]["text"]
+
+    client.post(f"/client/applications/{application_id}/messages", json={"text": "Non."},
+                headers=_as("client", "alice"))
+    assert _view(client, application_id)["awaiting_reply"] is False
+
+
+def test_questions_are_staff_only_bounded_and_refused_on_closed_files(client):
+    application_id = _submit(client)
+    question = ["Avez-vous d'autres revenus ?"]
+    assert _ask(client, application_id, question, role="client").status_code == 403
+    for invalid in ([], ["  "], question * 6, ["x" * 301]):
+        assert _ask(client, application_id, invalid).status_code == 422, invalid
+    assert _ask(client, "CS-INCONNU", question).status_code == 404
+    _move(client, application_id, "decision")
+    _move(client, application_id, "rejected", comment="Revenus non justifiés.")
+    assert _ask(client, application_id, question).status_code == 409

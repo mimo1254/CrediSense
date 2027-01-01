@@ -40,6 +40,7 @@ STAGE_LABELS: dict[Stage, str] = {
 # Délai visé par étape, en heures.
 SLA_HOURS: dict[Stage, int] = {"verification": 48, "decision": 24, "committee": 72, "approved": 48}
 COMMITTEE_AMOUNT = 50_000
+CLOSED_STAGES: tuple[Stage, ...] = ("rejected", "disbursed")
 _KIND_LABELS = {
     "phone": "téléphone", "email": "e-mail", "national_id": "pièce d'identité",
     "document": "document identique",
@@ -227,10 +228,23 @@ def card(record: DecisionRecord, links: int) -> DossierCard:
     )
 
 
+def awaiting_reply(stage: Stage, history: list[Event]) -> bool:
+    """Vrai si des questions attendent encore un message du demandeur."""
+    if stage in CLOSED_STAGES:
+        return False
+    for event in reversed(history):
+        if event.role == "client" and event.kind == "message":
+            return False
+        if event.kind == "questions":
+            return True
+    return False
+
+
 def client_view(session: Session, record: DecisionRecord) -> ClientDossier:
     documents = session.scalars(
         select(DocumentRecord.id).where(DocumentRecord.application_id == record.application_id)
     ).all()
+    history = events(session, record.application_id, client=True)
     return ClientDossier(
         application_id=record.application_id,
         requested_amount=record.application["requested_amount"],
@@ -238,7 +252,8 @@ def client_view(session: Session, record: DecisionRecord) -> ClientDossier:
         stage=record.stage,
         documents=len(documents),
         created_at=_utc(record.created_at),
-        events=events(session, record.application_id, client=True),
+        events=history,
+        awaiting_reply=awaiting_reply(record.stage, history),
     )
 
 

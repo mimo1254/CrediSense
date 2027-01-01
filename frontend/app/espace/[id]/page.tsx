@@ -39,6 +39,9 @@ export default async function ClientDetail({ params, searchParams }: Props) {
       </div>
       {message && <p className="notice" role="alert">{message}</p>}
       {sent && <p className="notice info" role="status">Envoyé.</p>}
+      {d.awaiting_reply && (
+        <p className="notice" role="status">Des questions attendent votre réponse. <a href="#reponse">Répondre</a></p>
+      )}
       {(d.stage === "approved" || d.stage === "disbursed") && (
         <p><a className="btn" href={`/offer/${d.application_id}`}>Télécharger mon offre (PDF)</a></p>
       )}
@@ -61,8 +64,8 @@ export default async function ClientDetail({ params, searchParams }: Props) {
       <section className="card">
         <h2>Suivi et messages</h2>
         <Timeline events={d.events} />
-        <form action={clientMessage.bind(null, d.application_id)} className="grid gap">
-          <label className="full">Votre message<textarea name="text" rows={3} maxLength={1000} required /></label>
+        <form id="reponse" action={clientMessage.bind(null, d.application_id)} className="grid gap">
+          <label className="full">{d.awaiting_reply ? "Votre réponse" : "Votre message"}<textarea name="text" rows={3} maxLength={1000} required /></label>
           <SubmitButton label="Envoyer le message" pending="Envoi…" />
         </form>
       </section>
