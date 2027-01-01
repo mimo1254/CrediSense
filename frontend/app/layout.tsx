@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     role === "client"
       ? [["/espace", "Mes demandes"]]
       : [["/dashboard", "Tableau de bord"], ["/applications", "Demandes"], ["/network", "Réseau"],
-         ["/performance", "Performance"], ["/rules", "Règles"]];
+         ["/performance", "Performance"], ["/rules", "Règles"], ["/model", "Modèle"]];
   return (
     <html lang="fr" className={`${display.variable} ${body.variable}`}>
       <body>

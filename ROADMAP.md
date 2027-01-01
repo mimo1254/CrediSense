@@ -11,3 +11,8 @@ Principe : l'IA propose, un humain décide. Chaque action est tracée.
 | 5 | Performance par étape, données de démonstration | fait |
 | 6 | Supabase réel : comptes, Postgres, RLS | à faire (accès requis) |
 | 7 | Offre de prêt PDF scellée, notifications e-mail, règles réglables avec backtest, session prolongée | fait (envoi SMTP réel non testé) |
+| 8 | Modèle mesuré : évaluation, calibration, seuil, dérive (`/model`) | fait (dérive affichée à partir de 100 dossiers) |
+| 9 | Détection d'anomalies | à faire |
+| 10 | Agent enquêteur (LLM, repli sur règles) | à faire |
+| 11 | Copilote en texte libre et évaluation du LLM | à faire |
+| 12 | Contre-offre calculée | à faire |

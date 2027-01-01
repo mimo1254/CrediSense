@@ -12,6 +12,7 @@ import joblib
 import numpy as np
 from sklearn.ensemble import GradientBoostingClassifier
 
+from app.ml.evaluation import ModelCard, apply_platt
 from app.ml.explain import explain_instance
 from app.ml.features import FEATURE_NAMES, application_to_vector
 from app.ml.scorer import score_application
@@ -25,6 +26,8 @@ HIGH_RISK_THRESHOLD = 0.5
 class RiskModel:
     model: GradientBoostingClassifier | None = None
     feature_names: tuple[str, ...] = field(default=FEATURE_NAMES)
+    platt: tuple[float, float] | None = None  # calibration, si elle a été retenue
+    card: ModelCard | None = None
 
     # --- entraînement / persistance -------------------------------------------
     @classmethod
@@ -37,14 +40,25 @@ class RiskModel:
         if self.model is None:
             raise ValueError("Aucun modèle entraîné à sauvegarder.")
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        joblib.dump({"model": self.model, "feature_names": list(self.feature_names)}, path)
+        joblib.dump({
+            "model": self.model,
+            "feature_names": list(self.feature_names),
+            "platt": self.platt,
+            "card": self.card.model_dump() if self.card else None,
+        }, path)
 
     @classmethod
     def load(cls, path: str = DEFAULT_MODEL_PATH) -> "RiskModel":
         if not os.path.exists(path):
             return cls(model=None)  # repli déterministe
         payload = joblib.load(path)
-        return cls(model=payload["model"], feature_names=tuple(payload["feature_names"]))
+        card = payload.get("card")  # absent des anciens fichiers
+        return cls(
+            model=payload["model"],
+            feature_names=tuple(payload["feature_names"]),
+            platt=payload.get("platt"),
+            card=ModelCard.model_validate(card) if card else None,
+        )
 
     # --- prédiction ------------------------------------------------------------
     def predict(
@@ -61,6 +75,8 @@ class RiskModel:
 
         vector = application_to_vector(app)
         proba = float(self.model.predict_proba(np.asarray([vector], dtype=float))[0, 1])
+        if self.platt:
+            proba = float(apply_platt(proba, self.platt))
         return RiskAssessment(
             risk_score=round(proba, 4),
             is_high_risk=proba >= threshold,

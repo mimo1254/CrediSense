@@ -97,6 +97,14 @@ Endpoints ajoutés : `/me`, `/dossiers`, `/dossiers/{id}`, `/dossiers/{id}/trans
   (`/rules`), sans modifier le code.
 - **Session** : avec Supabase, elle se renouvelle seule pendant 8 heures.
 
+## Le modèle, mesuré
+
+`python -m app.ml.train` découpe les données (60 % entraînement, 20 % validation, 20 % test),
+calibre seulement si la validation s'améliore, et joint une fiche au modèle. La page `/model`
+montre AUC, calibration, coût par seuil (hypothèse : défaut manqué = 5 fausses alertes),
+variables influentes et dérive (PSI). Données synthétiques : ces chiffres ne disent rien
+d'un vrai portefeuille.
+
 ## Fraude documentaire (fiche de paie)
 
 `POST /applications/{id}/documents` (analyst, admin) : envoi d'un PDF (champ `file`, 2 Mo et

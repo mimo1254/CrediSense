@@ -15,6 +15,7 @@ from app.api.client import router as client_router
 from app.api.documents import router as documents_router
 from app.api.dossiers import me_router
 from app.api.dossiers import router as dossiers_router
+from app.api.model import router as model_router
 from app.api.offers import router as offers_router
 from app.auth import auth_configured
 from app.config import Settings, get_settings
@@ -101,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dossiers_router)
     app.include_router(client_router)
     app.include_router(offers_router)
+    app.include_router(model_router)
     return app
 
 
