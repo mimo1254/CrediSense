@@ -8,7 +8,8 @@ from app import notifications
 from app.api.applications import ApplicationId, SessionDep, _find
 from app.auth import AnalystDep, UserDep, limit_writes, require_analyst
 from app.db.models import DecisionRecord, DocumentRecord, NotificationRecord
-from app.dossiers import service
+from app.agents.findings import Investigation
+from app.dossiers import investigation, service
 from app.dossiers.schemas import (
     Dossier,
     DossierCard,
@@ -64,6 +65,7 @@ def read_dossier(application_id: ApplicationId, session: SessionDep, user: Analy
         next_stages=targets,
         comment_required=service.comment_required(record, targets),
         copilot=service.copilot(record, len(documents), links),
+        investigation=record.investigation,
         notifications=list(session.scalars(
             select(NotificationRecord)
             .where(NotificationRecord.application_id == application_id)
@@ -105,6 +107,22 @@ def post_message(
                 visible=payload.visible_to_client)
     session.commit()
     notifications.deliver(session, request.app.state.settings)
+
+
+@router.post("/dossiers/{application_id}/investigation", dependencies=[Depends(limit_writes)])
+def run_investigation(
+    application_id: ApplicationId, session: SessionDep, user: AnalystDep, request: Request
+) -> Investigation:
+    record = _record(session, application_id)
+    if record.stage in ("rejected", "disbursed"):
+        raise HTTPException(409, "Dossier clos")
+    result = investigation.run(session, record, request.app.state.settings)
+    record.investigation = result.model_dump()
+    service.log(session, application_id, user.sub, user.role, "enquete",
+                f"Enquête lancée ({'modèle de langage' if result.mode == 'llm' else 'règles'})",
+                visible=False)
+    session.commit()
+    return result
 
 
 @router.get("/network")

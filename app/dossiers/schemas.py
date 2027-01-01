@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.agents.findings import Investigation
 from app.schemas import CreditDecision, DecisionType, EmploymentStatus, LoanPurpose
 
 Stage = Literal["verification", "decision", "committee", "approved", "rejected", "disbursed"]
@@ -117,6 +118,7 @@ class Dossier(BaseModel):
     next_stages: list[Stage]
     comment_required: list[Stage]
     copilot: Copilot
+    investigation: Investigation | None = None
     notifications: list[Notification]
 
 

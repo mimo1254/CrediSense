@@ -36,7 +36,14 @@ export type Card = {
   application_id: string; applicant_name: string; requested_amount: number; stage: Stage;
   recommendation: Decision; risk_score: number; hours_in_stage: number; overdue: boolean; links: number;
 };
+export type Investigation = {
+  created_at: string; mode: "llm" | "rules"; ambiguous: boolean;
+  steps: { tool: string; reason: string; chosen_by: "llm" | "rules" }[];
+  findings: { tool: string; title: string; evidence: string; attention: boolean }[];
+  summary: string; questions: string[];
+};
 export type Dossier = {
+  investigation: Investigation | null;
   application_id: string; applicant_name: string; requested_amount: number; term_months: number;
   monthly_income: number; stage: Stage; decision: CreditDecision; events: DossierEvent[];
   links: { application_id: string; kinds: string[] }[]; next_stages: Stage[]; comment_required: Stage[];

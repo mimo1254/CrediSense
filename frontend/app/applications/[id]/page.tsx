@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { staffMessage, transition, uploadPayslip } from "../../actions";
 import { Timeline } from "@/components/timeline";
 import { Tabs } from "@/components/tabs";
+import { InvestigationPanel } from "@/components/investigation";
 import { ACTION_LABELS, amount, STAGE_BADGE, STAGE_LABELS, type Dossier } from "@/lib/dossiers";
 import { SubmitButton } from "../../submit-button";
 import { Pipeline, type Step } from "@/components/pipeline";
 import { RiskGauge } from "@/components/risk-gauge";
 import { api, errorCode, errorMessage, LABELS, type DocumentCheck } from "@/lib/api";
 
-const TABS: [string, string][] = [["decision", "Décision"], ["preuves", "Preuves"], ["documents", "Documents"], ["journal", "Journal"]];
+const TABS: [string, string][] = [["decision", "Décision"], ["enquete", "Enquête"], ["preuves", "Preuves"], ["documents", "Documents"], ["journal", "Journal"]];
 const SENT: Record<string, string> = { sent: "envoyé", simulated: "simulé (aucun SMTP configuré)", blocked: "bloqué (destinataire hors liste)", failed: "échec", pending: "en attente" };
 
 type Props = {
@@ -128,6 +129,11 @@ export default async function Detail({ params, searchParams }: Props) {
         </section>
       </div>
       </>}
+
+      {tab === "enquete" && (
+        <InvestigationPanel id={id} result={dossier.investigation}
+          closed={dossier.stage === "rejected" || dossier.stage === "disbursed"} />
+      )}
 
       {tab === "preuves" && <>
       <div className="split">

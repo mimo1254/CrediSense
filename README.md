@@ -105,6 +105,15 @@ montre AUC, calibration, coût par seuil (hypothèse : défaut manqué = 5 fauss
 variables influentes et dérive (PSI). Données synthétiques : ces chiffres ne disent rien
 d'un vrai portefeuille.
 
+## Agent enquêteur
+
+Boucle LangGraph : choisir un outil, observer, recommencer, rédiger (`app/agents/investigator.py`).
+Cinq outils déterministes ; fiche de paie et réseau sont imposés ; les constats et leurs preuves
+sont produits par le code. Le modèle de langage (Ollama, `OLLAMA_MODEL`) choisit l'ordre et rédige,
+seulement sur un dossier ambigu. Synthèse rejetée si elle contient un nombre inventé ou recopie la
+consigne. Sans modèle ou en cas d'échec : règles. Il ne décide jamais. Essai avec `qwen3:4b` :
+choix d'outils correct, synthèse de mauvaise qualité ; il faut un modèle plus capable.
+
 ## Fraude documentaire (fiche de paie)
 
 `POST /applications/{id}/documents` (analyst, admin) : envoi d'un PDF (champ `file`, 2 Mo et

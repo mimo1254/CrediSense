@@ -23,6 +23,7 @@ class DecisionRecord(Base):
     created_by: Mapped[str] = mapped_column(String(128))  # "sub" du token : traçabilité
     owner: Mapped[str | None] = mapped_column(String(128), index=True)  # client déposant
     owner_email: Mapped[str | None] = mapped_column(String(254))
+    investigation: Mapped[dict | None] = mapped_column(JSON)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     stage: Mapped[str] = mapped_column(
         String(16), default="verification", server_default="verification"

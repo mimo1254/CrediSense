@@ -167,3 +167,9 @@ export async function policy(_: PolicyState, form: FormData): Promise<PolicyStat
   if (!response.ok) return { error: errorMessage(errorCode(response)) };
   return save ? { saved: true } : { backtest: await response.json() };
 }
+
+export async function investigate(applicationId: string) {
+  if (!ID.test(applicationId)) redirect("/applications");
+  const response = await api(`/dossiers/${applicationId}/investigation`, { method: "POST" });
+  redirect(`/applications/${applicationId}?tab=enquete${response.ok ? "" : `&error=${errorCode(response)}`}`);
+}
